@@ -154,7 +154,7 @@ mancosquad-web/
 - **URL pública:** https://mancosquad-pubg.netlify.app
 - **Panel de administración:** https://app.netlify.com/projects/mancosquad-pubg
 - **Site ID:** `6fd27a8e-7b3a-4546-a902-3e073190fc6f`
-- **Último deploy en producción:** `6b2c8d1e57e2353721ce562b` (`ready`, acceso 100% público sin login SSO)
+- **Último deploy en producción:** `6b2c93e697f6d71650273885` (`ready`, acceso 100% público sin login SSO)
 - **Nota de nombre:** las reglas DNS/Netlify (`^[a-z0-9-]+$`) no permiten mayúsculas ni `_`, por eso quedó `mancosquad-pubg.netlify.app`.
 - **Modo administrador oculto en la web:** abrir con `?admin=1` (o dar **5 clics/toques rápidos** sobre el emblema de MANCOSQUAD en la portada). Para desactivar: `?admin=0` o repetir los 5 toques.
 
@@ -183,6 +183,6 @@ Repositorio local: `C:\Users\AaronJD\.gemini\antigravity\scratch\mancosquad-web`
 - [ ] **Limpiar dato histórico de Monito en el Sheet:** en la pestaña `Historial Semanal`, la fila de `Carlosgtzmx` del `2026-12-21` dice `"Bronze 2"` aunque sus RP/partidas no cambiaron y `Resumen Actual` reporta `"Bronze 4"`. El frontend ya corrige el falso cambio automáticamente, pero conviene dejar la celda en `"Bronze 4"` para consistencia total.
 - [ ] **Confirmar primer corte automático diario:** verificado el `2026-12-23 20:25 GMT-07:00` (`lastUpdated: 2026-12-21 08:11`, 2 cortes: `2026-12-16` y `2026-12-21`); falta confirmar después del **`2026-12-24 05:00 AM`** que corrió sin errores en Apps Script → *Ejecuciones*.
 - [ ] **Gráfica de líneas automática:** cuando exista el **3er corte** con partidas nuevas en `Historial Semanal`, la gráfica de líneas se activará sola en `#evolucion`.
-- [ ] **Repositorio remoto (GitHub) opcional:** conectar el repo local a GitHub y vincularlo a Netlify para despliegue continuo (CD) en cada `git push` sin subir manualmente.
+- [x] **Repositorio remoto (GitHub) creado y conectado:** `https://github.com/elaaronjdmx/mancosquad-web` (rama `master`). *(Opcional: vincularlo en Netlify para CD automático en cada `git push`.)*
 - [x] **Opción 2 de sincronización en código:** `instalarTriggersOpcion2` (`actualizarSoloResumen` cada 2 h + `actualizarEstadisticasClan` diario 4:00 AM) agregada a `apps-script/pubg_clan_apps_script.gs`.
 - [ ] **Opcional futuro — Recambio de foto grupal / dominio propio:** se pueden actualizar los avatares desde `?admin=1 → Foto del clan` o reemplazando `assets/avatars/*.jpg`; también es posible vincular un dominio personalizado en Netlify.
