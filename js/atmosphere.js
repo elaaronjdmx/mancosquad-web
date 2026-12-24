@@ -45,6 +45,7 @@ export function initAtmosphere() {
   });
 
   syncPlayState();
+  initScrollReveals();
 
   // 3. Fallback de Zona Azul al hacer scroll solo si no hay `animation-timeline: scroll()`
   const supportsScrollTimeline =
@@ -80,4 +81,45 @@ export function initAtmosphere() {
   window.addEventListener('resize', onScroll, { passive: true });
   reduceMotionQuery?.addEventListener?.('change', updateZoneProgress);
   updateZoneProgress();
+}
+
+/**
+ * Transiciones suaves de entrada al hacer scroll entre secciones.
+ * Respeta `prefers-reduced-motion: reduce` y nunca deja secciones ocultas.
+ */
+export function initScrollReveals() {
+  const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const sections = [...document.querySelectorAll('main .section')];
+  if (sections.length === 0 || reduceMotion || typeof IntersectionObserver !== 'function') {
+    return;
+  }
+
+  document.documentElement.classList.add('has-scroll-reveal');
+
+  // Revelar de inmediato cualquier sección que ya esté dentro del viewport inicial
+  const vh = window.innerHeight || 900;
+  sections.forEach((sec) => {
+    const rect = sec.getBoundingClientRect();
+    if (rect.top < vh * 0.96) {
+      sec.classList.add('is-revealed');
+    }
+  });
+
+  const observer = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-revealed');
+          observer.unobserve(entry.target);
+        }
+      });
+    },
+    { threshold: 0.06, rootMargin: '0px 0px -32px 0px' }
+  );
+
+  sections.forEach((sec) => {
+    if (!sec.classList.contains('is-revealed')) {
+      observer.observe(sec);
+    }
+  });
 }

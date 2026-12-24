@@ -14,10 +14,10 @@
   --border-subtle: #243554;
   --border-strong: #344a72;
 
-  /* Texto (contraste >= 4.5:1 sobre #0b1426 y #101c33) */
-  --text-primary: #f1f5f9;
-  --text-secondary: #d4deec;
-  --text-muted: #a8b9d0;
+  /* Texto (contraste alto en dark-mode >= 7:1 sobre #0b1426 y #101c33) */
+  --text-primary: #f4f7fb;
+  --text-secondary: #dce6f4;
+  --text-muted: #bac9de;
 
   /* Acentos metálicos y zona azul */
   --gold: #d4af37;
@@ -1932,6 +1932,12 @@ th[aria-sort='descending'] .sort-icon::before {
   gap: 1rem;
 }
 
+@media (min-width: 1180px) {
+  .highlights-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
 .highlight-card {
   grid-row: span 4;
   display: grid;
@@ -3297,6 +3303,193 @@ th[aria-sort='descending'] .sort-icon::before {
 
   .card-back-actions {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ==========================================================================
+   Pulido UI/UX: Refresh discreto, Contraste KPI, Icono Flip 3D, Scroll Reveal
+   ========================================================================== */
+
+.hero-sync-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.hero-sync-group .hero-updated {
+  padding-inline-start: 0;
+  border-inline-start: 0;
+  inline-size: auto;
+}
+
+.hero-updated span {
+  color: #cdd9ea;
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.icon-btn--refresh {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+  background: color-mix(in oklab, var(--bg-panel-elev) 78%, transparent);
+  color: var(--text-secondary);
+  transition: border-color 0.18s ease, color 0.18s ease, background-color 0.18s ease, transform 0.18s ease;
+}
+
+.icon-btn--refresh:disabled {
+  opacity: 0.58;
+  cursor: not-allowed;
+}
+
+/* Accesibilidad y contraste reforzado en tarjetas KPI */
+.kpi-label {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #d8e4f5;
+}
+
+.kpi-sub {
+  font-size: 0.86rem;
+  font-weight: 500;
+  color: #e3edf9;
+  line-height: 1.3;
+}
+
+/* Affordance de giro 3D en esquina de cartas coleccionables */
+.collectible-front {
+  position: relative;
+}
+
+.card-flip-badge {
+  position: absolute;
+  inset-block-end: 0.58rem;
+  inset-inline-end: 0.58rem;
+  display: inline-grid;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: 50%;
+  border: 1px solid color-mix(in oklab, var(--tier-color) 65%, var(--border-strong));
+  background: color-mix(in oklab, var(--bg-void) 84%, transparent);
+  color: var(--gold-bright);
+  transition: transform 0.28s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.card-flip-hint {
+  padding-inline-end: 2rem;
+  color: #c8d6ea;
+}
+
+.btn--flip-back {
+  gap: 0.35rem;
+}
+
+/* Transiciones suaves de entrada al hacer scroll entre secciones */
+@media (prefers-reduced-motion: no-preference) {
+  .has-scroll-reveal main .section {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0);
+    transition:
+      opacity 0.52s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .has-scroll-reveal main .section.is-revealed {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Estados hover más claros y táctiles (solo en dispositivos con puntero) */
+@media (hover: hover) {
+  .icon-btn--refresh:hover:not(:disabled) {
+    border-color: var(--blue-zone);
+    color: var(--text-primary);
+    background: var(--bg-slate);
+    transform: translateY(-1px);
+  }
+
+  .kpi-tile {
+    transition: border-color 0.2s ease, transform 0.2s ease;
+  }
+
+  .kpi-tile:hover {
+    border-color: color-mix(in oklab, var(--gold) 55%, var(--border-strong));
+    transform: translateY(-2px);
+  }
+
+  .podium-card {
+    transition: border-color 0.2s ease, transform 0.2s ease;
+  }
+
+  .podium-card:hover {
+    border-color: var(--gold-bright);
+    transform: translateY(-3px);
+  }
+
+  .collectible-front {
+    transition: border-color 0.2s ease, transform 0.2s ease;
+  }
+
+  .collectible-front:hover {
+    border-color: var(--gold-bright);
+  }
+
+  .collectible-front:hover .card-flip-badge {
+    border-color: var(--gold-bright);
+    background: color-mix(in oklab, var(--gold) 18%, var(--bg-void));
+    transform: rotate(90deg);
+  }
+
+  .rank-row {
+    transition: background-color 0.16s ease;
+  }
+
+  .rank-row:hover {
+    background: color-mix(in oklab, var(--bg-slate) 52%, transparent);
+  }
+
+  .duel-stat-row {
+    padding: 0.28rem 0.45rem;
+    margin-inline: -0.45rem;
+    border-radius: var(--radius-sm);
+    transition: background-color 0.16s ease;
+  }
+
+  .duel-stat-row:hover {
+    background: color-mix(in oklab, var(--bg-slate) 38%, transparent);
+  }
+
+  .highlight-card {
+    transition: border-color 0.2s ease, transform 0.2s ease;
+  }
+
+  .highlight-card:hover {
+    border-color: var(--gold-bright);
+    transform: translateY(-3px);
+  }
+
+  .player-accordion {
+    transition: border-color 0.18s ease, background-color 0.18s ease;
+  }
+
+  .player-accordion:hover {
+    border-color: color-mix(in oklab, var(--tier-color, var(--gold)) 72%, var(--border-strong));
+  }
+
+  .metric-tab {
+    transition: border-color 0.16s ease, color 0.16s ease, background-color 0.16s ease, transform 0.16s ease;
+  }
+
+  .metric-tab:hover:not(.is-active) {
+    background: color-mix(in oklab, var(--bg-slate) 65%, transparent);
+    transform: translateY(-1px);
   }
 }
 

@@ -4,7 +4,7 @@
 
 import { initAtmosphere } from './atmosphere.js';
 import { initGroupPhoto, renderCalibrationModalBody } from './avatars.js';
-import { launchConfetti, renderChickenDinnerBanner } from './celebration.js';
+import { launchCelebrationBurst, renderChickenDinnerBanner } from './celebration.js';
 import { renderDeltaChart, renderProgressChart } from './charts.js';
 import { CLAN_CONFIG, getActiveEndpointUrl } from './config.js';
 import {
@@ -190,10 +190,9 @@ function setLoadingState(loading, message = '') {
   if (refreshBtn) {
     refreshBtn.disabled = loading;
     refreshBtn.classList.toggle('is-loading', loading);
-    const label = refreshBtn.querySelector('.btn-label');
-    if (label) {
-      label.textContent = loading ? 'Actualizando…' : 'Recargar datos';
-    }
+    refreshBtn.setAttribute('aria-busy', String(loading));
+    refreshBtn.setAttribute('aria-label', loading ? 'Actualizando datos…' : 'Actualizar datos');
+    refreshBtn.setAttribute('title', loading ? 'Actualizando datos…' : 'Actualizar datos');
   }
 
   if (statusEl && message) {
@@ -768,11 +767,12 @@ function setupInteractiveFeatures() {
   });
 
   // 5. Airdrop semanal interactivo
-  document.getElementById('airdrop-open-btn')?.addEventListener('click', () => {
+  document.getElementById('airdrop-open-btn')?.addEventListener('click', (event) => {
+    const btn = event.currentTarget;
     state.airdropOpened = true;
     playAirdropOpen();
+    launchCelebrationBurst({ originEl: btn, theme: 'airdrop', confettiCount: 74, sparkCount: 46, durationMs: 2800 });
     syncAirdropState();
-    launchConfetti({ durationMs: 2200 });
   });
 
   document.getElementById('airdrop-reset-btn')?.addEventListener('click', () => {

@@ -1,11 +1,12 @@
 /**
- * Celebración "Winner Winner Chicken Dinner" + confeti en canvas (Fase 3).
+ * Celebración "Winner Winner Chicken Dinner" + motor de partículas (confeti y chispas).
  * Respeta `prefers-reduced-motion` y solo muestra jugadores reales con `deltaWins > 0`.
  */
 
 import { renderAvatarHtml } from './avatars.js';
 
 let activeRafId = null;
+let activeResizeHandler = null;
 
 function escapeHtml(str) {
   return String(str ?? '')
@@ -16,9 +17,21 @@ function escapeHtml(str) {
 }
 
 /**
- * Lanza confeti dorado/azul/blanco durante `durationMs` y limpia el canvas al finalizar.
+ * Lanza confeti + chispas radiales luminosas en `#confetti-canvas`.
+ * @param {object} [opts]
+ * @param {Element|null} [opts.originEl] Elemento desde el cual estallan las chispas radiales.
+ * @param {'gold'|'airdrop'} [opts.theme] Paleta de partículas.
+ * @param {number} [opts.confettiCount]
+ * @param {number} [opts.sparkCount]
+ * @param {number} [opts.durationMs]
  */
-export function launchConfetti({ durationMs = 3400 } = {}) {
+export function launchCelebrationBurst({
+  originEl = null,
+  theme = 'gold',
+  confettiCount = 72,
+  sparkCount = 42,
+  durationMs = 3000,
+} = {}) {
   const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const canvas = document.getElementById('confetti-canvas');
   if (reduceMotion || !canvas) return;
@@ -30,6 +43,10 @@ export function launchConfetti({ durationMs = 3400 } = {}) {
     window.cancelAnimationFrame(activeRafId);
     activeRafId = null;
   }
+  if (activeResizeHandler) {
+    window.removeEventListener('resize', activeResizeHandler);
+    activeResizeHandler = null;
+  }
 
   const resize = () => {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -39,30 +56,59 @@ export function launchConfetti({ durationMs = 3400 } = {}) {
   };
   resize();
 
-  const colors = ['#f2cf66', '#d4af37', '#38bdf8', '#f8fafc', '#34d399'];
+  const clearCanvas = () => {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+  };
+
+  activeResizeHandler = () => {
+    clearCanvas();
+    resize();
+  };
+  window.addEventListener('resize', activeResizeHandler, { passive: true });
+
+  const palettes = {
+    gold: ['#f2cf66', '#d4af37', '#38bdf8', '#f8fafc', '#34d399'],
+    airdrop: ['#ef4444', '#f2cf66', '#38bdf8', '#f8fafc', '#f59e0b'],
+  };
+  const colors = palettes[theme] || palettes.gold;
+
   const w = window.innerWidth;
   const h = window.innerHeight;
-  const pieces = Array.from({ length: 78 }, (_, idx) => ({
-    x: (w * ((idx + 0.5) / 78)) + (Math.random() - 0.5) * 40,
-    y: -20 - Math.random() * (h * 0.45),
-    vx: (Math.random() - 0.5) * 2.4,
-    vy: 2.6 + Math.random() * 3.8,
+
+  // Origen de las chispas radiales (botón Celebrar / caja Airdrop o centro superior)
+  let ox = w * 0.5;
+  let oy = h * 0.35;
+  if (originEl && typeof originEl.getBoundingClientRect === 'function') {
+    const rect = originEl.getBoundingClientRect();
+    ox = rect.left + rect.width / 2;
+    oy = rect.top + rect.height / 2;
+  }
+
+  const pieces = Array.from({ length: confettiCount }, (_, idx) => ({
+    x: w * ((idx + 0.5) / confettiCount) + (Math.random() - 0.5) * 44,
+    y: -18 - Math.random() * (h * 0.38),
+    vx: (Math.random() - 0.5) * 2.5,
+    vy: 2.5 + Math.random() * 3.8,
     size: 5 + Math.random() * 6,
     rot: Math.random() * Math.PI * 2,
     vrot: (Math.random() - 0.5) * 0.18,
     color: colors[idx % colors.length],
   }));
 
-  const clearCanvas = () => {
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-  };
-
-  const onResize = () => {
-    clearCanvas();
-    resize();
-  };
-  window.addEventListener('resize', onResize, { passive: true });
+  const sparks = Array.from({ length: sparkCount }, (_, idx) => {
+    const angle = (Math.PI * 2 * idx) / sparkCount + (Math.random() - 0.5) * 0.28;
+    const speed = 2.8 + Math.random() * 7.2;
+    return {
+      x: ox,
+      y: oy,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - 1.2,
+      radius: 2 + Math.random() * 3.2,
+      color: colors[idx % colors.length],
+      life: 0.42 + Math.random() * 0.28,
+    };
+  });
 
   const start = performance.now();
 
@@ -72,13 +118,35 @@ export function launchConfetti({ durationMs = 3400 } = {}) {
     clearCanvas();
 
     if (progress >= 1) {
-      window.removeEventListener('resize', onResize);
+      if (activeResizeHandler) {
+        window.removeEventListener('resize', activeResizeHandler);
+        activeResizeHandler = null;
+      }
       activeRafId = null;
       return;
     }
 
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // Chispas radiales desde el origen
+    for (const s of sparks) {
+      if (progress < s.life) {
+        const sp = progress / s.life;
+        s.x += s.vx;
+        s.y += s.vy;
+        s.vx *= 0.965;
+        s.vy = s.vy * 0.965 + 0.14;
+
+        ctx.globalAlpha = Math.max(0, 1 - sp);
+        ctx.fillStyle = s.color;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.radius * (1 - sp * 0.45), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Confeti cayendo
     const fade = progress > 0.72 ? Math.max(0, 1 - (progress - 0.72) / 0.28) : 1;
     ctx.globalAlpha = fade;
 
@@ -101,6 +169,13 @@ export function launchConfetti({ durationMs = 3400 } = {}) {
   };
 
   activeRafId = window.requestAnimationFrame(tick);
+}
+
+/**
+ * Alias de compatibilidad.
+ */
+export function launchConfetti(opts = {}) {
+  return launchCelebrationBurst(opts);
 }
 
 /**
@@ -147,8 +222,9 @@ export function renderChickenDinnerBanner(winners, { snapshotKey = '', onCelebra
   `;
   banner.hidden = false;
 
-  banner.querySelector('#celebrate-wins-btn')?.addEventListener('click', () => {
-    launchConfetti();
+  const celebrateBtn = banner.querySelector('#celebrate-wins-btn');
+  celebrateBtn?.addEventListener('click', () => {
+    launchCelebrationBurst({ originEl: celebrateBtn, theme: 'gold' });
     onCelebrate?.();
   });
 
@@ -157,7 +233,7 @@ export function renderChickenDinnerBanner(winners, { snapshotKey = '', onCelebra
   try {
     if (!window.sessionStorage.getItem(seenKey)) {
       window.sessionStorage.setItem(seenKey, '1');
-      launchConfetti();
+      launchCelebrationBurst({ originEl: celebrateBtn, theme: 'gold', sparkCount: 28 });
     }
   } catch {
     // ignorar si sessionStorage no está disponible

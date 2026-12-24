@@ -313,6 +313,14 @@ export function renderTierPanel(players, evolutionRows = []) {
                           <span class="tier-sub-badge">${escapeHtml(p.rank)}</span>
                           <span class="tier-rp">${p.rp.toLocaleString('es-MX')} RP</span>
                         </div>
+                        <span class="card-flip-badge" aria-hidden="true">
+                          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                            <path d="M3 3v5h5" />
+                            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+                            <path d="M21 21v-5h-5" />
+                          </svg>
+                        </span>
                         <div class="card-avatar-wrap">
                           ${renderAvatarHtml(p.gamertag, { size: 'lg', tier: p.rankTier })}
                         </div>
@@ -343,11 +351,17 @@ export function renderTierPanel(players, evolutionRows = []) {
                         </dl>
                         ${weeklyBadge}
                         <div class="card-back-actions">
-                          <button type="button" class="btn btn--primary btn--share" data-share-player="${escapeHtml(p.gamertag)}">
+                          <button type="button" class="btn btn--secondary btn--share" data-share-player="${escapeHtml(p.gamertag)}">
                             <span aria-hidden="true">📲</span>
                             <span>Compartir</span>
                           </button>
-                          <button type="button" class="btn btn--ghost" data-flip-card>Volver ↺</button>
+                          <button type="button" class="btn btn--ghost btn--flip-back" data-flip-card>
+                            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                              <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                              <path d="M3 3v5h5" />
+                            </svg>
+                            <span>Volver</span>
+                          </button>
                         </div>
                       </div>
                     </div>
