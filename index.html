@@ -56,16 +56,16 @@
         </nav>
 
         <div class="topbar-actions">
-          <button type="button" class="btn btn--ghost btn--sm" data-open-avatars>
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <button type="button" class="btn btn--ghost btn--sm" data-open-avatars data-admin-only hidden>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <rect x="3" y="3" width="18" height="18" rx="2" />
               <circle cx="9" cy="9" r="2" />
               <path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21" />
             </svg>
             <span>Foto del clan</span>
           </button>
-          <button type="button" class="btn btn--ghost btn--sm" data-open-endpoint>
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <button type="button" class="btn btn--ghost btn--sm" data-open-endpoint data-admin-only hidden>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
               <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
             </svg>
@@ -97,9 +97,14 @@
             </div>
 
             <div class="hero-title-row">
-              <div class="hero-crest" aria-hidden="true">
+              <button
+                type="button"
+                id="hero-crest-trigger"
+                class="hero-crest"
+                aria-label="Emblema MANCOSQUAD"
+              >
                 <!-- Emblema táctico Casco Nivel 3 + círculo de zona azul -->
-                <svg viewBox="0 0 88 88" width="76" height="76" focusable="false">
+                <svg viewBox="0 0 88 88" width="76" height="76" aria-hidden="true" focusable="false">
                   <circle cx="44" cy="44" r="40" fill="#0b1426" stroke="#d4af37" stroke-width="2" />
                   <circle cx="44" cy="44" r="34" fill="none" stroke="#38bdf8" stroke-opacity="0.38" stroke-dasharray="6 4" stroke-width="1.5" />
                   <path
@@ -114,7 +119,7 @@
                   <path d="M34 58h20" stroke="#94a3b8" stroke-width="2.2" stroke-linecap="round" />
                   <circle cx="44" cy="64" r="2" fill="#d4af37" />
                 </svg>
-              </div>
+              </button>
               <div>
                 <p class="hero-eyebrow">PUBG: BATTLEGROUNDS · XBOX CLAN</p>
                 <h1 id="hero-title">MANCOSQUAD</h1>
@@ -130,7 +135,7 @@
                 </svg>
                 <span class="btn-label">Recargar datos</span>
               </button>
-              <button type="button" class="btn btn--secondary" data-open-endpoint>
+              <button type="button" class="btn btn--secondary" data-open-endpoint data-admin-only hidden>
                 Conectar Google Sheet
               </button>
               <div class="hero-updated">
@@ -238,12 +243,43 @@
               <p class="section-eyebrow">Reporte detallado</p>
               <h2 id="tabla-heading">Tabla completa de estadísticas</h2>
             </div>
-            <p class="section-desc">
+            <p class="section-desc desktop-only-text">
               Haz clic en cualquier encabezado para ordenar ascendente o descendente.
+            </p>
+            <p class="section-desc mobile-only-text">
+              Toca cada jugador para ver todas sus estadísticas.
             </p>
           </div>
 
-          <div class="panel table-panel">
+          <!-- Controles de ordenamiento móvil (< 768px) -->
+          <div class="mobile-sort-bar" id="mobile-sort-bar">
+            <label class="select-field mobile-sort-field">
+              <span>Ordenar por</span>
+              <select id="mobile-sort-select">
+                <option value="rp">RP</option>
+                <option value="kda">KDA</option>
+                <option value="wins">Wins</option>
+                <option value="avgDamage">Daño promedio</option>
+                <option value="winPct">Win %</option>
+                <option value="rounds">Partidas</option>
+                <option value="nickname">Jugador (A–Z)</option>
+              </select>
+            </label>
+            <button
+              type="button"
+              id="mobile-sort-dir-btn"
+              class="btn btn--secondary mobile-sort-dir-btn"
+              aria-pressed="false"
+            >
+              ↓ Mayor
+            </button>
+          </div>
+
+          <!-- Tarjetas expandibles en celular (< 768px) -->
+          <div class="mobile-cards-list" id="mobile-stats-cards" aria-label="Tarjetas expandibles de estadísticas por jugador"></div>
+
+          <!-- Tabla completa en escritorio (>= 768px) -->
+          <div class="panel table-panel desktop-table-wrap">
             <p id="table-sort-status" class="sr-only" role="status"></p>
             <div tabindex="0" role="region" aria-labelledby="full-stats-caption" class="table-wrapper">
               <table id="full-stats-table" class="stats-table">
@@ -350,8 +386,11 @@
 
           <p class="evo-range-summary" id="evo-range-summary"></p>
 
-          <!-- Tabla de deltas -->
-          <div class="panel table-panel evo-table-panel">
+          <!-- Tarjetas expandibles de evolución en celular (< 768px) -->
+          <div class="mobile-cards-list evo-mobile-cards" id="mobile-evo-cards" aria-label="Evolución semanal por jugador"></div>
+
+          <!-- Tabla de deltas en escritorio (>= 768px) -->
+          <div class="panel table-panel evo-table-panel desktop-table-wrap">
             <div tabindex="0" role="region" aria-labelledby="evo-delta-caption" class="table-wrapper">
               <table id="evo-delta-table" class="stats-table stats-table--compact">
                 <caption id="evo-delta-caption" class="sr-only">
@@ -373,29 +412,34 @@
             </div>
           </div>
 
+          <!-- Selector compartido de métrica para gráficas -->
+          <div class="charts-metric-bar">
+            <span class="charts-metric-label">Métrica de la gráfica</span>
+            <div class="metric-tabs" role="group" aria-label="Métrica de evolución">
+              <button type="button" class="metric-tab is-active" data-chart-metric="rp" aria-pressed="true">RP</button>
+              <button type="button" class="metric-tab" data-chart-metric="kda" aria-pressed="false">KDA</button>
+              <button type="button" class="metric-tab" data-chart-metric="avgDamage" aria-pressed="false">Daño</button>
+              <button type="button" class="metric-tab" data-chart-metric="wins" aria-pressed="false">Wins</button>
+            </div>
+          </div>
+
           <!-- Gráficas de progreso y deltas -->
-          <div class="charts-layout">
-            <article class="panel chart-panel">
+          <div class="charts-layout" id="charts-layout">
+            <article class="panel chart-panel" id="progress-chart-card">
               <header class="panel-header chart-panel-header">
                 <div>
                   <h3>Progreso por jugador</h3>
                   <span class="chart-subtitle">Pasa el cursor o enfoca cada punto para ver el detalle</span>
                 </div>
-                <div class="metric-tabs" role="group" aria-label="Métrica de evolución">
-                  <button type="button" class="metric-tab is-active" data-chart-metric="rp" aria-pressed="true">RP</button>
-                  <button type="button" class="metric-tab" data-chart-metric="kda" aria-pressed="false">KDA</button>
-                  <button type="button" class="metric-tab" data-chart-metric="avgDamage" aria-pressed="false">Daño</button>
-                  <button type="button" class="metric-tab" data-chart-metric="wins" aria-pressed="false">Wins</button>
-                </div>
               </header>
               <div id="progress-chart-container" class="chart-body"></div>
             </article>
 
-            <article class="panel chart-panel">
+            <article class="panel chart-panel" id="delta-chart-card">
               <header class="panel-header">
                 <div>
                   <h3>Variación del periodo</h3>
-                  <span class="chart-subtitle">Deltas entre los cortes seleccionados</span>
+                  <span class="chart-subtitle" id="delta-chart-subtitle">Deltas entre los cortes seleccionados</span>
                 </div>
               </header>
               <div id="delta-chart-container" class="chart-body"></div>
@@ -445,11 +489,52 @@
           >
             Google Sheet maestro
           </a>
-          <button type="button" class="inline-link-btn" data-open-endpoint>Configurar endpoint</button>
-          <button type="button" class="inline-link-btn" data-open-avatars>Foto grupal</button>
+          <button type="button" class="inline-link-btn" data-open-endpoint data-admin-only hidden>Configurar endpoint</button>
+          <button type="button" class="inline-link-btn" data-open-avatars data-admin-only hidden>Foto grupal</button>
         </div>
       </div>
     </footer>
+
+    <!-- Navegación fija inferior para celular (< 900px) -->
+    <nav class="bottom-nav" aria-label="Navegación principal móvil">
+      <a href="#top" aria-current="location">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1z" />
+        </svg>
+        <span>Inicio</span>
+      </a>
+      <a href="#rankings">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+          <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+          <path d="M4 22h16" />
+          <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+        </svg>
+        <span>Rankings</span>
+      </a>
+      <a href="#divisiones">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M12 2 20 5v6.5c0 5.4-3.4 9.2-8 10.5-4.6-1.3-8-5.1-8-10.5V5l8-3z" />
+        </svg>
+        <span>Rangos</span>
+      </a>
+      <a href="#evolucion">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <polyline points="23 6 13.5 15.5 8.5 10.5 1 18" />
+          <polyline points="17 6 23 6 23 12" />
+        </svg>
+        <span>Semana</span>
+      </a>
+      <a href="#destacados">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M4 11a8 8 0 0 1 16 0" />
+          <line x1="4" y1="11" x2="9" y2="16" />
+          <line x1="20" y1="11" x2="15" y2="16" />
+          <rect x="8" y="16" width="8" height="6" rx="1" />
+        </svg>
+        <span>Premios</span>
+      </a>
+    </nav>
 
     <!-- Toast de notificaciones -->
     <div id="toast-banner" class="toast" role="status" aria-live="polite" hidden></div>

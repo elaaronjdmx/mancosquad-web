@@ -327,14 +327,23 @@ export function computeSquadSummary(players) {
 
 /**
  * Calcula la evolución semanal (deltas) entre dos fechas del historial.
+ * Si un jugador no tuvo cambios en RP ni en partidas, evita falsas transiciones de rango
+ * y sincroniza con su rango oficial de `currentPlayers` (Resumen Actual) cuando coinciden RP y partidas.
  */
-export function computeWeeklyEvolution(history, fromDate, toDate) {
+export function computeWeeklyEvolution(history, fromDate, toDate, currentPlayers = []) {
   if (!toDate) {
     return [];
   }
 
   const fromMap = new Map();
   const toMap = new Map();
+  const currentMap = new Map();
+
+  currentPlayers.forEach((p) => {
+    if (p && p.gamertag) {
+      currentMap.set(p.gamertag.toLowerCase(), p);
+    }
+  });
 
   history.forEach((row) => {
     const key = row.gamertag.toLowerCase();
@@ -347,17 +356,35 @@ export function computeWeeklyEvolution(history, fromDate, toDate) {
   });
 
   const rows = [];
-  toMap.forEach((curr, key) => {
+  toMap.forEach((currRaw, key) => {
     const prev = fromMap.get(key) || null;
-    const deltaRp = prev ? curr.rp - prev.rp : 0;
-    const deltaRounds = prev ? curr.rounds - prev.rounds : 0;
-    const deltaKills = prev ? curr.kills - prev.kills : 0;
-    const deltaDeaths = prev ? curr.deaths - prev.deaths : 0;
-    const deltaAssists = prev ? curr.assists - prev.assists : 0;
-    const deltaWins = prev ? curr.wins - prev.wins : 0;
-    const deltaDamage = prev ? Number((curr.avgDamage - prev.avgDamage).toFixed(1)) : 0;
-    const deltaKda = prev ? Number((curr.kda - prev.kda).toFixed(2)) : 0;
-    const rankChanged = Boolean(prev && prev.rank !== curr.rank);
+    const deltaRp = prev ? currRaw.rp - prev.rp : 0;
+    const deltaRounds = prev ? currRaw.rounds - prev.rounds : 0;
+    const deltaKills = prev ? currRaw.kills - prev.kills : 0;
+    const deltaDeaths = prev ? currRaw.deaths - prev.deaths : 0;
+    const deltaAssists = prev ? currRaw.assists - prev.assists : 0;
+    const deltaWins = prev ? currRaw.wins - prev.wins : 0;
+    const deltaDamage = prev ? Number((currRaw.avgDamage - prev.avgDamage).toFixed(1)) : 0;
+    const deltaKda = prev ? Number((currRaw.kda - prev.kda).toFixed(2)) : 0;
+
+    let curr = currRaw;
+    let rankChanged = Boolean(prev && prev.rank !== currRaw.rank);
+
+    // Si no hubo actividad real (Δ RP === 0 y Δ Partidas === 0), no reportar falso cambio de rango
+    // y alinear con Resumen Actual si sus RP y partidas coinciden (ej. Carlosgtzmx: Bronze 4 vs celda Bronze 2 en historial).
+    if (deltaRp === 0 && deltaRounds === 0) {
+      rankChanged = false;
+      const official = currentMap.get(key);
+      if (official && official.rp === currRaw.rp && official.rounds === currRaw.rounds) {
+        curr = {
+          ...currRaw,
+          rank: official.rank,
+          rankTier: official.rankTier,
+          rankSubTier: official.rankSubTier,
+          rankOrder: official.rankOrder,
+        };
+      }
+    }
 
     rows.push({
       gamertag: curr.gamertag,
@@ -370,7 +397,7 @@ export function computeWeeklyEvolution(history, fromDate, toDate) {
       curr,
       hasComparison: Boolean(prev),
       rankChanged,
-      prevRank: prev ? prev.rank : null,
+      prevRank: prev ? (rankChanged ? prev.rank : curr.rank) : null,
       currRank: curr.rank,
       deltaRp,
       deltaRounds,
@@ -392,6 +419,7 @@ export function computeWeeklyEvolution(history, fromDate, toDate) {
  *   2. Mayor Subida de RP
  *   3. Líder de Daño
  *   4. Mejor Win %
+ * Omite automáticamente cualquier premio cuyo valor real sea 0.
  */
 export function computeWeeklyHighlights(currentPlayers, evolutionRows) {
   const evoByTag = new Map(evolutionRows.map((e) => [e.gamertag.toLowerCase(), e]));
@@ -400,7 +428,7 @@ export function computeWeeklyHighlights(currentPlayers, evolutionRows) {
   );
 
   // 1. MVP de Progreso (puntuación ponderada normalizada de Δ RP, Δ KDA, Δ Daño, Δ Wins)
-  let mvpCard;
+  let mvpCard = null;
   if (hasDeltas) {
     const maxRp = Math.max(1, ...evolutionRows.map((e) => Math.max(0, e.deltaRp)));
     const maxKda = Math.max(0.01, ...evolutionRows.map((e) => Math.max(0, e.deltaKda)));
@@ -420,81 +448,92 @@ export function computeWeeklyHighlights(currentPlayers, evolutionRows) {
       .sort((a, b) => b.score - a.score);
 
     const best = scored[0];
-    if (best) {
+    if (best && best.score > 0) {
       mvpCard = {
         id: 'mvp',
         eyebrow: 'MVP de Progreso',
         player: best.evo.curr,
+        metricValue: best.score,
         primaryValue: `${best.score} pts`,
         primaryLabel: 'Índice semanal',
         detail: `${formatSignedInt(best.evo.deltaRp)} RP · ${formatSignedFixed(best.evo.deltaKda, 2)} KDA · ${formatSignedFixed(best.evo.deltaDamage, 1)} Daño`,
-        deltaBadge: best.evo.rankChanged ? `${best.evo.prevRank} → ${best.evo.currRank}` : `${formatSignedInt(best.evo.deltaWins)} Wins`,
+        deltaBadge: best.evo.rankChanged
+          ? `${best.evo.prevRank} → ${best.evo.currRank}`
+          : best.evo.deltaWins > 0
+            ? `${formatSignedInt(best.evo.deltaWins)} Wins`
+            : `${formatSignedInt(best.evo.deltaRounds)} partidas`,
+      };
+    }
+  } else if (currentPlayers.length > 0) {
+    const leader = currentPlayers.slice().sort((a, b) => b.rp - a.rp || b.kda - a.kda)[0];
+    if (leader && leader.rp > 0) {
+      mvpCard = {
+        id: 'mvp',
+        eyebrow: 'MVP del Escuadrón',
+        player: leader,
+        metricValue: leader.rp,
+        primaryValue: `${leader.rp.toLocaleString('es-MX')} RP`,
+        primaryLabel: leader.rank,
+        detail: `${leader.kda.toFixed(2)} KDA · ${leader.avgDamage.toFixed(1)} Daño prom.`,
+        deltaBadge: leader.wins > 0 ? `${leader.wins} Wins` : leader.rank,
       };
     }
   }
 
-  if (!mvpCard && currentPlayers.length > 0) {
-    const leader = currentPlayers.slice().sort((a, b) => b.rp - a.rp || b.kda - a.kda)[0];
-    mvpCard = {
-      id: 'mvp',
-      eyebrow: 'MVP del Escuadrón',
-      player: leader,
-      primaryValue: `${leader.rp.toLocaleString('es-MX')} RP`,
-      primaryLabel: leader.rank,
-      detail: `${leader.kda.toFixed(2)} KDA · ${leader.avgDamage.toFixed(1)} Daño prom.`,
-      deltaBadge: `${leader.wins} Wins`,
-    };
-  }
-
-  // 2. Mayor Subida de RP
-  let rpCard;
+  // 2. Mayor Subida de RP (solo si alguien realmente subió RP > 0)
+  let rpCard = null;
   if (hasDeltas) {
     const topRp = evolutionRows.slice().sort((a, b) => b.deltaRp - a.deltaRp)[0];
-    if (topRp) {
+    if (topRp && topRp.deltaRp > 0) {
       rpCard = {
         id: 'rp',
         eyebrow: 'Mayor Subida de RP',
         player: topRp.curr,
+        metricValue: topRp.deltaRp,
         primaryValue: `${formatSignedInt(topRp.deltaRp)} RP`,
         primaryLabel: `${topRp.prev ? topRp.prev.rp.toLocaleString('es-MX') : topRp.curr.rp.toLocaleString('es-MX')} → ${topRp.curr.rp.toLocaleString('es-MX')}`,
         detail: `${topRp.curr.rank} · ${formatSignedInt(topRp.deltaRounds)} partidas jugadas`,
         deltaBadge: topRp.rankChanged ? `Subió a ${topRp.currRank}` : 'Racha positiva',
       };
     }
-  }
-  if (!rpCard && currentPlayers.length > 0) {
+  } else if (currentPlayers.length > 0) {
     const topRpPlayer = currentPlayers.slice().sort((a, b) => b.rp - a.rp)[0];
-    rpCard = {
-      id: 'rp',
-      eyebrow: 'Líder en RP',
-      player: topRpPlayer,
-      primaryValue: `${topRpPlayer.rp.toLocaleString('es-MX')} RP`,
-      primaryLabel: topRpPlayer.rank,
-      detail: `${topRpPlayer.rounds} partidas esta temporada`,
-      deltaBadge: 'Rango actual',
-    };
+    if (topRpPlayer && topRpPlayer.rp > 0) {
+      rpCard = {
+        id: 'rp',
+        eyebrow: 'Líder en RP',
+        player: topRpPlayer,
+        metricValue: topRpPlayer.rp,
+        primaryValue: `${topRpPlayer.rp.toLocaleString('es-MX')} RP`,
+        primaryLabel: topRpPlayer.rank,
+        detail: `${topRpPlayer.rounds} partidas esta temporada`,
+        deltaBadge: 'Rango actual',
+      };
+    }
   }
 
-  // 3. Líder de Daño
+  // 3. Líder de Daño (solo si daño promedio > 0)
   const topDmgPlayer = currentPlayers.slice().sort((a, b) => b.avgDamage - a.avgDamage)[0];
   const dmgEvo = topDmgPlayer ? evoByTag.get(topDmgPlayer.gamertag.toLowerCase()) : null;
-  const dmgCard = topDmgPlayer
-    ? {
-        id: 'damage',
-        eyebrow: 'Líder de Daño',
-        player: topDmgPlayer,
-        primaryValue: `${topDmgPlayer.avgDamage.toFixed(1)}`,
-        primaryLabel: 'Daño promedio por partida',
-        detail: `${topDmgPlayer.kills} kills · ${topDmgPlayer.assists} assists`,
-        deltaBadge:
-          dmgEvo && dmgEvo.hasComparison
-            ? `${formatSignedFixed(dmgEvo.deltaDamage, 1)} vs corte ant.`
-            : `${topDmgPlayer.rounds} partidas`,
-      }
-    : null;
+  const dmgCard =
+    topDmgPlayer && topDmgPlayer.avgDamage > 0
+      ? {
+          id: 'damage',
+          eyebrow: 'Líder de Daño',
+          player: topDmgPlayer,
+          metricValue: topDmgPlayer.avgDamage,
+          primaryValue: `${topDmgPlayer.avgDamage.toFixed(1)}`,
+          primaryLabel: 'Daño promedio por partida',
+          detail: `${topDmgPlayer.kills} kills · ${topDmgPlayer.assists} assists`,
+          deltaBadge:
+            dmgEvo && dmgEvo.hasComparison && dmgEvo.deltaDamage !== 0
+              ? `${formatSignedFixed(dmgEvo.deltaDamage, 1)} vs corte ant.`
+              : `${topDmgPlayer.rounds} partidas`,
+        }
+      : null;
 
-  // 4. Mejor Win %
-  const eligibleWin = currentPlayers.filter((p) => p.rounds > 0);
+  // 4. Mejor Win % (solo si tiene wins > 0 y winPct > 0)
+  const eligibleWin = currentPlayers.filter((p) => p.rounds > 0 && p.wins > 0 && p.winPct > 0);
   const topWinPlayer = eligibleWin
     .slice()
     .sort((a, b) => b.winPct - a.winPct || b.wins - a.wins)[0];
@@ -504,17 +543,18 @@ export function computeWeeklyHighlights(currentPlayers, evolutionRows) {
         id: 'winpct',
         eyebrow: 'Mejor Win %',
         player: topWinPlayer,
+        metricValue: topWinPlayer.winPct,
         primaryValue: `${topWinPlayer.winPct.toFixed(1)}%`,
         primaryLabel: `${topWinPlayer.wins} victorias en ${topWinPlayer.rounds} partidas`,
         detail: `Rango ${topWinPlayer.rank} · ${topWinPlayer.kda.toFixed(2)} KDA`,
         deltaBadge:
-          winEvo && winEvo.hasComparison
+          winEvo && winEvo.hasComparison && winEvo.deltaWins > 0
             ? `${formatSignedInt(winEvo.deltaWins)} wins semana`
             : 'Chicken Dinner',
       }
     : null;
 
-  return [mvpCard, rpCard, dmgCard, winCard].filter(Boolean);
+  return [mvpCard, rpCard, dmgCard, winCard].filter((card) => card && Number(card.metricValue) > 0);
 }
 
 /**

@@ -18,9 +18,13 @@ import {
   renderFullStatsTable,
   renderHeroMeta,
   renderHighlights,
+  renderMobileEvoCards,
+  renderMobileStatsCards,
   renderRankings,
   renderTierPanel,
 } from './render.js';
+
+const ADMIN_STORAGE_KEY = 'mancosquad_admin';
 
 const state = {
   data: normalizePayload(FALLBACK_DATA, { isDemoFallback: true }),
@@ -28,7 +32,10 @@ const state = {
   toDate: '',
   chartMetric: 'rp',
   hiddenPlayers: new Set(),
+  mobileSortKey: 'rp',
+  mobileSortDir: 'desc',
   isLoading: false,
+  isAdmin: false,
 };
 
 const collator = new Intl.Collator('es', { numeric: true, sensitivity: 'base' });
@@ -45,15 +52,22 @@ function selectDefaultSnapshots(snapshots) {
 
 function renderAll() {
   const { data } = state;
-  const evolutionRows = computeWeeklyEvolution(data.historialSemanal, state.fromDate, state.toDate);
+  const evolutionRows = computeWeeklyEvolution(
+    data.historialSemanal,
+    state.fromDate,
+    state.toDate,
+    data.resumenActual
+  );
   const highlights = computeWeeklyHighlights(data.resumenActual, evolutionRows);
 
   renderHeroMeta(data);
   renderRankings(data.resumenActual);
   renderTierPanel(data.resumenActual);
   renderFullStatsTable(data.resumenActual);
+  renderMobileStatsCards(data.resumenActual, state.mobileSortKey, state.mobileSortDir);
   renderEvolutionControls(data.snapshots, state.fromDate, state.toDate);
   renderEvolutionTable(evolutionRows);
+  renderMobileEvoCards(evolutionRows);
   renderHighlights(highlights);
   renderCharts(evolutionRows);
 }
@@ -61,11 +75,34 @@ function renderAll() {
 function renderCharts(evolutionRows) {
   const evo =
     evolutionRows ||
-    computeWeeklyEvolution(state.data.historialSemanal, state.fromDate, state.toDate);
+    computeWeeklyEvolution(
+      state.data.historialSemanal,
+      state.fromDate,
+      state.toDate,
+      state.data.resumenActual
+    );
+  const layout = document.getElementById('charts-layout');
+  const progressCard = document.getElementById('progress-chart-card');
   const progressContainer = document.getElementById('progress-chart-container');
+  const deltaSubtitle = document.getElementById('delta-chart-subtitle');
   const deltaContainer = document.getElementById('delta-chart-container');
 
-  if (progressContainer) {
+  // Con menos de 3 cortes semanales, ocultar gráfica de líneas y destacar las barras de cambio
+  const showLineChart = state.data.snapshots.length >= 3;
+
+  if (progressCard) {
+    progressCard.hidden = !showLineChart;
+  }
+  if (layout) {
+    layout.classList.toggle('charts-layout--single', !showLineChart);
+  }
+  if (deltaSubtitle) {
+    deltaSubtitle.textContent = showLineChart
+      ? 'Deltas entre los cortes seleccionados'
+      : 'Mostrando variación entre cortes (la gráfica de líneas se activa al registrar 3 o más cortes semanales)';
+  }
+
+  if (showLineChart && progressContainer) {
     renderProgressChart(progressContainer, {
       history: state.data.historialSemanal,
       snapshots: state.data.snapshots,
@@ -268,8 +305,15 @@ function openAvatarDialog() {
     renderRankings(state.data.resumenActual);
     renderTierPanel(state.data.resumenActual);
     renderFullStatsTable(state.data.resumenActual);
-    const evo = computeWeeklyEvolution(state.data.historialSemanal, state.fromDate, state.toDate);
+    renderMobileStatsCards(state.data.resumenActual, state.mobileSortKey, state.mobileSortDir);
+    const evo = computeWeeklyEvolution(
+      state.data.historialSemanal,
+      state.fromDate,
+      state.toDate,
+      state.data.resumenActual
+    );
     renderEvolutionTable(evo);
+    renderMobileEvoCards(evo);
     renderHighlights(computeWeeklyHighlights(state.data.resumenActual, evo));
   });
   dialog.showModal();
@@ -349,18 +393,30 @@ function setupControls() {
   // Selectores de cortes de evolución semanal
   document.getElementById('evo-from-select')?.addEventListener('change', (e) => {
     state.fromDate = e.target.value;
-    const evo = computeWeeklyEvolution(state.data.historialSemanal, state.fromDate, state.toDate);
+    const evo = computeWeeklyEvolution(
+      state.data.historialSemanal,
+      state.fromDate,
+      state.toDate,
+      state.data.resumenActual
+    );
     renderEvolutionControls(state.data.snapshots, state.fromDate, state.toDate);
     renderEvolutionTable(evo);
+    renderMobileEvoCards(evo);
     renderHighlights(computeWeeklyHighlights(state.data.resumenActual, evo));
     renderCharts(evo);
   });
 
   document.getElementById('evo-to-select')?.addEventListener('change', (e) => {
     state.toDate = e.target.value;
-    const evo = computeWeeklyEvolution(state.data.historialSemanal, state.fromDate, state.toDate);
+    const evo = computeWeeklyEvolution(
+      state.data.historialSemanal,
+      state.fromDate,
+      state.toDate,
+      state.data.resumenActual
+    );
     renderEvolutionControls(state.data.snapshots, state.fromDate, state.toDate);
     renderEvolutionTable(evo);
+    renderMobileEvoCards(evo);
     renderHighlights(computeWeeklyHighlights(state.data.resumenActual, evo));
     renderCharts(evo);
   });
@@ -395,10 +451,150 @@ function setupControls() {
   });
 }
 
+/* ==========================================================================
+ * Modo Admin oculto (?admin=1 o 5 toques rápidos en el emblema del Hero)
+ * ========================================================================== */
+
+function applyAdminVisibility() {
+  document.querySelectorAll('[data-admin-only]').forEach((el) => {
+    el.hidden = !state.isAdmin;
+  });
+}
+
+function initAdminMode() {
+  const params = new URLSearchParams(window.location.search);
+  const urlAdmin = params.get('admin');
+
+  if (urlAdmin === '1') {
+    state.isAdmin = true;
+    try {
+      window.localStorage.setItem(ADMIN_STORAGE_KEY, '1');
+    } catch {
+      // ignorar
+    }
+  } else if (urlAdmin === '0') {
+    state.isAdmin = false;
+    try {
+      window.localStorage.removeItem(ADMIN_STORAGE_KEY);
+    } catch {
+      // ignorar
+    }
+  } else {
+    try {
+      state.isAdmin = window.localStorage.getItem(ADMIN_STORAGE_KEY) === '1';
+    } catch {
+      state.isAdmin = false;
+    }
+  }
+
+  applyAdminVisibility();
+
+  // Acceso oculto: 5 toques/clics rápidos (< 2.5s) en el emblema del Hero
+  const crest = document.getElementById('hero-crest-trigger');
+  if (crest) {
+    let taps = [];
+    crest.addEventListener('click', () => {
+      const now = Date.now();
+      taps = taps.filter((t) => now - t < 2500);
+      taps.push(now);
+      if (taps.length >= 5) {
+        taps = [];
+        state.isAdmin = !state.isAdmin;
+        try {
+          if (state.isAdmin) {
+            window.localStorage.setItem(ADMIN_STORAGE_KEY, '1');
+          } else {
+            window.localStorage.removeItem(ADMIN_STORAGE_KEY);
+          }
+        } catch {
+          // ignorar
+        }
+        applyAdminVisibility();
+        showToast(
+          state.isAdmin ? 'Modo administrador activado.' : 'Modo administrador desactivado.',
+          'info'
+        );
+      }
+    });
+  }
+}
+
+/* ==========================================================================
+ * Controles de ordenamiento móvil (< 768px)
+ * ========================================================================== */
+
+function setupMobileSortControls() {
+  const select = document.getElementById('mobile-sort-select');
+  const dirBtn = document.getElementById('mobile-sort-dir-btn');
+
+  const updateDirLabel = () => {
+    if (!dirBtn) return;
+    const isDesc = state.mobileSortDir === 'desc';
+    dirBtn.setAttribute('aria-pressed', String(!isDesc));
+    dirBtn.textContent = isDesc ? '↓ Mayor' : '↑ Menor';
+  };
+
+  select?.addEventListener('change', () => {
+    state.mobileSortKey = select.value || 'rp';
+    state.mobileSortDir = state.mobileSortKey === 'nickname' ? 'asc' : 'desc';
+    updateDirLabel();
+    renderMobileStatsCards(state.data.resumenActual, state.mobileSortKey, state.mobileSortDir);
+  });
+
+  dirBtn?.addEventListener('click', () => {
+    state.mobileSortDir = state.mobileSortDir === 'desc' ? 'asc' : 'desc';
+    updateDirLabel();
+    renderMobileStatsCards(state.data.resumenActual, state.mobileSortKey, state.mobileSortDir);
+  });
+
+  updateDirLabel();
+}
+
+/* ==========================================================================
+ * Resaltado de sección activa en nav superior e inferior
+ * ========================================================================== */
+
+function setupActiveNavObserver() {
+  const sectionIds = ['top', 'rankings', 'divisiones', 'evolucion', 'destacados'];
+  const sections = sectionIds.map((id) => document.getElementById(id)).filter(Boolean);
+  if (sections.length === 0 || typeof IntersectionObserver !== 'function') return;
+
+  const navLinks = [...document.querySelectorAll('.bottom-nav a, .topbar-nav a')];
+  const setActive = (id) => {
+    const targetHash = `#${id}`;
+    navLinks.forEach((link) => {
+      if (link.getAttribute('href') === targetHash) {
+        link.setAttribute('aria-current', 'location');
+      } else {
+        link.removeAttribute('aria-current');
+      }
+    });
+  };
+
+  setActive('top');
+
+  const observer = new IntersectionObserver(
+    (entries) => {
+      const visible = entries
+        .filter((e) => e.isIntersecting)
+        .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+      if (visible[0]?.target?.id) {
+        setActive(visible[0].target.id);
+      }
+    },
+    { rootMargin: '-18% 0px -55% 0px', threshold: [0.05, 0.25, 0.6] }
+  );
+
+  sections.forEach((sec) => observer.observe(sec));
+}
+
 async function init() {
   selectDefaultSnapshots(state.data.snapshots);
+  initAdminMode();
   setupSortableTable();
+  setupMobileSortControls();
   setupControls();
+  setupActiveNavObserver();
   await initGroupPhoto();
   renderAll();
 

@@ -447,12 +447,145 @@ export function renderEvolutionTable(evolutionRows) {
     .join('');
 }
 
+const mobileCollator = new Intl.Collator('es', { numeric: true, sensitivity: 'base' });
+
+const MOBILE_SORT_META = {
+  rp: { label: 'RP', format: (p) => p.rp.toLocaleString('es-MX') },
+  kda: { label: 'KDA', format: (p) => p.kda.toFixed(2) },
+  wins: { label: 'Wins', format: (p) => String(p.wins) },
+  avgDamage: { label: 'Daño', format: (p) => p.avgDamage.toFixed(1) },
+  winPct: { label: 'Win %', format: (p) => `${p.winPct.toFixed(1)}%` },
+  rounds: { label: 'Partidas', format: (p) => String(p.rounds) },
+  nickname: { label: 'RP', format: (p) => p.rp.toLocaleString('es-MX') },
+};
+
+/**
+ * Sección 4 (Móvil < 768px): Tarjetas expandibles <details> por jugador con ordenamiento por selector.
+ */
+export function renderMobileStatsCards(players, sortKey = 'rp', sortDir = 'desc') {
+  const container = document.getElementById('mobile-stats-cards');
+  if (!container) return;
+
+  const factor = sortDir === 'asc' ? 1 : -1;
+  const sorted = players.slice().sort((a, b) => {
+    if (sortKey === 'nickname') {
+      return factor * mobileCollator.compare(a.nickname, b.nickname);
+    }
+    const diff = (Number(a[sortKey]) || 0) - (Number(b[sortKey]) || 0);
+    return diff !== 0 ? factor * diff : b.rp - a.rp;
+  });
+
+  const metricMeta = MOBILE_SORT_META[sortKey] || MOBILE_SORT_META.rp;
+
+  container.innerHTML = sorted
+    .map((p, idx) => {
+      const meta = TIER_META[p.rankTier] || TIER_META.Unranked;
+      const pos = idx + 1;
+      return `
+        <details class="player-accordion" style="--tier-color: ${meta.color};">
+          <summary class="player-accordion-summary">
+            <span class="accordion-chevron" aria-hidden="true"></span>
+            <span class="accordion-rank" aria-label="Posición ${pos}">${pos}</span>
+            ${renderAvatarHtml(p.gamertag, { size: 'sm', tier: p.rankTier })}
+            <span class="accordion-identity">
+              <strong class="accordion-name">${escapeHtml(p.nickname)}</strong>
+              <span class="accordion-sub">
+                <span class="accordion-tag">${escapeHtml(p.gamertag)}</span>
+                <span class="accordion-tier-pill" style="--tier-color: ${meta.color};">${escapeHtml(p.rank)}</span>
+              </span>
+            </span>
+            <span class="accordion-metric">
+              <strong>${escapeHtml(metricMeta.format(p))}</strong>
+              <span>${escapeHtml(metricMeta.label)}</span>
+            </span>
+          </summary>
+          <div class="player-accordion-body">
+            <dl class="accordion-stats-grid">
+              <div><dt>RP</dt><dd>${p.rp.toLocaleString('es-MX')}</dd></div>
+              <div><dt>KDA</dt><dd class="is-gold">${p.kda.toFixed(2)}</dd></div>
+              <div><dt>Daño prom.</dt><dd>${p.avgDamage.toFixed(1)}</dd></div>
+              <div><dt>Wins</dt><dd>${p.wins}</dd></div>
+              <div><dt>Win %</dt><dd>${p.winPct.toFixed(1)}%</dd></div>
+              <div><dt>Partidas</dt><dd>${p.rounds}</dd></div>
+              <div><dt>Kills</dt><dd>${p.kills}</dd></div>
+              <div><dt>Deaths</dt><dd>${p.deaths}</dd></div>
+              <div><dt>Assists</dt><dd>${p.assists}</dd></div>
+            </dl>
+          </div>
+        </details>
+      `;
+    })
+    .join('');
+}
+
+/**
+ * Sección 5 (Móvil < 768px): Tarjetas expandibles <details> de evolución semanal.
+ */
+export function renderMobileEvoCards(evolutionRows) {
+  const container = document.getElementById('mobile-evo-cards');
+  if (!container) return;
+
+  if (!evolutionRows || evolutionRows.length === 0) {
+    container.innerHTML = `<p class="chart-empty">Sin datos de evolución para los cortes seleccionados.</p>`;
+    return;
+  }
+
+  container.innerHTML = evolutionRows
+    .map((evo) => {
+      const meta = TIER_META[evo.curr.rankTier] || TIER_META.Unranked;
+      const rankHtml = evo.rankChanged
+        ? `<span class="rank-transition">${escapeHtml(evo.prevRank)} <span aria-hidden="true">→</span> <strong>${escapeHtml(evo.currRank)}</strong></span>`
+        : `<span class="rank-stable">${escapeHtml(evo.currRank)}</span>`;
+
+      const rpBadge = evo.hasComparison
+        ? formatDeltaBadge(evo.deltaRp)
+        : `<span class="delta-pill delta-pill--flat"><span>—</span></span>`;
+
+      return `
+        <details class="player-accordion player-accordion--evo" style="--tier-color: ${meta.color};">
+          <summary class="player-accordion-summary">
+            <span class="accordion-chevron" aria-hidden="true"></span>
+            ${renderAvatarHtml(evo.gamertag, { size: 'sm', tier: evo.curr.rankTier })}
+            <span class="accordion-identity">
+              <strong class="accordion-name">${escapeHtml(evo.nickname)}</strong>
+              <span class="accordion-sub">${rankHtml}</span>
+            </span>
+            <span class="accordion-metric accordion-metric--delta">
+              ${rpBadge}
+              <span>Δ RP</span>
+            </span>
+          </summary>
+          <div class="player-accordion-body">
+            <dl class="accordion-stats-grid accordion-stats-grid--evo">
+              <div><dt>Δ Partidas</dt><dd>${evo.hasComparison ? formatDeltaBadge(evo.deltaRounds) : '—'}</dd></div>
+              <div><dt>Δ Wins</dt><dd>${evo.hasComparison ? formatDeltaBadge(evo.deltaWins) : '—'}</dd></div>
+              <div><dt>Δ Daño</dt><dd>${evo.hasComparison ? formatDeltaBadge(evo.deltaDamage, { decimals: 1 }) : '—'}</dd></div>
+              <div><dt>Δ KDA</dt><dd>${evo.hasComparison ? formatDeltaBadge(evo.deltaKda, { decimals: 2 }) : '—'}</dd></div>
+              ${
+                evo.prev
+                  ? `<div><dt>RP (base → actual)</dt><dd>${evo.prev.rp.toLocaleString('es-MX')} → ${evo.curr.rp.toLocaleString('es-MX')}</dd></div>
+                     <div><dt>KDA (base → actual)</dt><dd>${evo.prev.kda.toFixed(2)} → ${evo.curr.kda.toFixed(2)}</dd></div>`
+                  : ''
+              }
+            </dl>
+          </div>
+        </details>
+      `;
+    })
+    .join('');
+}
+
 /**
  * Sección 6: Destacados de la semana (tarjetas Airdrop).
  */
 export function renderHighlights(cards) {
   const grid = document.getElementById('highlights-grid');
   if (!grid) return;
+
+  if (!cards || cards.length === 0) {
+    grid.innerHTML = `<p class="chart-empty panel">Aún no hay premios semanales mayores a 0 para mostrar en este corte.</p>`;
+    return;
+  }
 
   grid.innerHTML = cards
     .map((card) => {
