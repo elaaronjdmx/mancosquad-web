@@ -28,7 +28,8 @@ const PUBG_CONFIG = {
   SUMMARY_SHEET: 'Resumen Actual',
   HISTORY_SHEET: 'Historial Semanal',
   TRIGGER_HANDLER: 'actualizarEstadisticasClan',
-  MONDAY_HOUR: 8, // 8:00 AM (zona horaria de la hoja de cálculo)
+  DAILY_HOUR: 4, // 4:00 AM diario (zona horaria de la hoja de cálculo)
+  MONDAY_HOUR: 8, // 8:00 AM semanal (respaldo)
   PLAYERS: [
     'Carlosgtzmx',
     'MickMars01',
@@ -51,8 +52,9 @@ function onOpen() {
     .addItem('2. Actualizar ahora (Resumen + Historial)', 'actualizarEstadisticasClan')
     .addItem('Actualizar solo Resumen Actual', 'actualizarSoloResumen')
     .addSeparator()
-    .addItem('3. Activar automático cada lunes (8:00 AM)', 'instalarTriggerLunes')
-    .addItem('Desactivar automático semanal', 'eliminarTriggersSemanales')
+    .addItem('3. Activar automático diario (4:00 AM)', 'instalarTriggerDiario')
+    .addItem('Activar automático semanal (lunes 8:00 AM)', 'instalarTriggerLunes')
+    .addItem('Desactivar automático', 'eliminarTriggersSemanales')
     .addToUi();
 }
 
@@ -80,6 +82,23 @@ function configurarApiKey() {
 
   PropertiesService.getScriptProperties().setProperty('PUBG_API_KEY', apiKey);
   ui.alert('¡API Key guardada correctamente en Propiedades del Script!');
+}
+
+/**
+ * Instala un activador nativo de Google Apps Script para correr todos los días a las 4:00 AM.
+ */
+function instalarTriggerDiario() {
+  eliminarTriggersSemanales_(false);
+
+  ScriptApp.newTrigger(PUBG_CONFIG.TRIGGER_HANDLER)
+    .timeBased()
+    .everyDays(1)
+    .atHour(PUBG_CONFIG.DAILY_HOUR)
+    .create();
+
+  SpreadsheetApp.getUi().alert(
+    `¡Automatización diaria activada!\n\nSe ejecutará automáticamente todos los días alrededor de las ${PUBG_CONFIG.DAILY_HOUR}:00 AM (hora de tu hoja de cálculo).\n\nSolo agregará filas al historial si hubo al menos 1 partida nueva o cambio de RP.`
+  );
 }
 
 /**
@@ -389,6 +408,64 @@ function writeSummarySheet_(ss, seasonId, timestampStr, rows) {
   sheet.autoResizeColumns(1, headers.length);
 }
 
+function shouldAppendHistory_(sheet, tz, dateStr, rows) {
+  const lastRow = sheet.getLastRow();
+  if (lastRow <= 1) {
+    return true;
+  }
+
+  const allValues = sheet.getDataRange().getValues();
+  if (!allValues || allValues.length <= 1) {
+    return true;
+  }
+
+  // Encontrar la última fecha registrada en el historial
+  let latestDate = '';
+  for (let i = 1; i < allValues.length; i++) {
+    const d = formatSheetDate_(allValues[i] && allValues[i][0], tz);
+    if (d && d > latestDate) {
+      latestDate = d;
+    }
+  }
+
+  // Nunca duplicar el mismo día
+  if (latestDate === dateStr) {
+    Logger.log(`Ya existe corte para ${dateStr}; se omite duplicado en historial.`);
+    return false;
+  }
+
+  if (!latestDate) {
+    return true;
+  }
+
+  // Mapear RP y Partidas del último corte por gamertag
+  const prevByPlayer = {};
+  for (let i = 1; i < allValues.length; i++) {
+    const row = allValues[i];
+    const d = formatSheetDate_(row && row[0], tz);
+    if (d !== latestDate) continue;
+    const tag = String((row && row[2]) || '').trim().toLowerCase();
+    if (!tag) continue;
+    prevByPlayer[tag] = {
+      rp: Math.round(parseSheetNumber_(row[4])),
+      rounds: Math.round(parseSheetNumber_(row[5])),
+    };
+  }
+
+  // Solo agregar filas nuevas si al menos un jugador jugó partidas nuevas o cambió RP
+  const hasChanges = rows.some((r) => {
+    const prev = prevByPlayer[String(r.gamertag || '').trim().toLowerCase()];
+    if (!prev) return true;
+    return Math.round(r.rounds) !== prev.rounds || Math.round(r.rp) !== prev.rp;
+  });
+
+  if (!hasChanges) {
+    Logger.log('Sin partidas nuevas desde el último corte; se actualizó Resumen Actual sin agregar filas idénticas al historial.');
+  }
+
+  return hasChanges;
+}
+
 function appendHistorySheet_(ss, dateStr, seasonId, rows) {
   let sheet = ss.getSheetByName(PUBG_CONFIG.HISTORY_SHEET);
   const headers = [
@@ -415,6 +492,11 @@ function appendHistorySheet_(ss, dateStr, seasonId, rows) {
     headerRange.setValues([headers]);
     headerRange.setFontWeight('bold').setBackground('#1F2937').setFontColor('#FFFFFF').setHorizontalAlignment('center');
     sheet.setFrozenRows(1);
+  }
+
+  const tz = ss.getSpreadsheetTimeZone();
+  if (!shouldAppendHistory_(sheet, tz, dateStr, rows)) {
+    return;
   }
 
   const values = rows.map((r) => [

@@ -86,6 +86,7 @@ Luego visita `http://localhost:4173`.
 
 ## Notas técnicas
 
+- **Actualización diaria (4:00 AM):** el activador diario ejecuta `actualizarEstadisticasClan` todos los días entre las 4:00 y 5:00 AM (hora de la hoja). `Resumen Actual` siempre se actualiza, y `Historial Semanal` solo agrega un nuevo corte si la fecha aún no existe y al menos un jugador cambió sus partidas o RP.
 - **Respaldo KDA:** si una celda de la hoja llega como `0` o `0,00`, tanto el Apps Script (`computeKda_`) como el frontend (`computeKda`) calculan automáticamente `(Kills + Assists) / Deaths`.
 - **Rangos oficiales:** la web muestra siempre la división exacta devuelta por la API oficial de PUBG / Google Sheets (por ejemplo, `Bronze 4` para `Carlosgtzmx` con `1,034 RP`).
 - **Sin dependencias de runtime:** HTML5, CSS moderno y JavaScript nativo con gráficas SVG propias.

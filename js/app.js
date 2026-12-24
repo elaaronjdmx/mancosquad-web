@@ -146,7 +146,7 @@ function renderCharts(evolutionRows) {
   if (deltaSubtitle) {
     deltaSubtitle.textContent = showLineChart
       ? 'Deltas entre los cortes seleccionados'
-      : 'Mostrando variación entre cortes (la gráfica de líneas se activa al registrar 3 o más cortes semanales)';
+      : 'Mostrando variación entre cortes (la gráfica de líneas se activa al registrar 3 o más cortes)';
   }
 
   if (showLineChart && progressContainer) {
