@@ -612,12 +612,24 @@ function setupMobileSortControls() {
  * ========================================================================== */
 
 function setupActiveNavObserver() {
-  const sectionIds = ['top', 'rankings', 'divisiones', 'evolucion', 'destacados'];
+  const sectionIds = [
+    'top',
+    'rankings',
+    'divisiones',
+    'duelo',
+    'tabla-completa',
+    'evolucion',
+    'destacados',
+  ];
   const sections = sectionIds.map((id) => document.getElementById(id)).filter(Boolean);
-  if (sections.length === 0 || typeof IntersectionObserver !== 'function') return;
+  if (sections.length === 0) return;
 
   const navLinks = [...document.querySelectorAll('.bottom-nav a, .topbar-nav a')];
+  let activeId = '';
+
   const setActive = (id) => {
+    if (!id || id === activeId) return;
+    activeId = id;
     const targetHash = `#${id}`;
     navLinks.forEach((link) => {
       if (link.getAttribute('href') === targetHash) {
@@ -628,21 +640,44 @@ function setupActiveNavObserver() {
     });
   };
 
-  setActive('top');
-
-  const observer = new IntersectionObserver(
-    (entries) => {
-      const visible = entries
-        .filter((e) => e.isIntersecting)
-        .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
-      if (visible[0]?.target?.id) {
-        setActive(visible[0].target.id);
+  const computeActiveSection = () => {
+    const docEl = document.documentElement;
+    if (window.innerHeight + window.scrollY >= docEl.scrollHeight - 48) {
+      return 'destacados';
+    }
+    let current = sections[0].id;
+    for (const sec of sections) {
+      if (sec.getBoundingClientRect().top <= 160) {
+        current = sec.id;
       }
-    },
-    { rootMargin: '-18% 0px -55% 0px', threshold: [0.05, 0.25, 0.6] }
-  );
+    }
+    return current;
+  };
 
-  sections.forEach((sec) => observer.observe(sec));
+  let rafId = null;
+  const syncActive = () => {
+    rafId = null;
+    setActive(computeActiveSection());
+  };
+
+  const onScroll = () => {
+    if (rafId !== null) return;
+    rafId = window.requestAnimationFrame(syncActive);
+  };
+
+  window.addEventListener('scroll', onScroll, { passive: true });
+  document.addEventListener('scrollend', syncActive, { passive: true });
+  window.addEventListener('resize', onScroll, { passive: true });
+  window.addEventListener('hashchange', () => {
+    const hashId = window.location.hash.replace(/^#/, '');
+    if (sectionIds.includes(hashId)) {
+      setActive(hashId);
+    } else {
+      syncActive();
+    }
+  });
+
+  syncActive();
 }
 
 function setupInteractiveFeatures() {

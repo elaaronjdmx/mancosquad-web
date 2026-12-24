@@ -96,11 +96,11 @@ export function initScrollReveals() {
 
   document.documentElement.classList.add('has-scroll-reveal');
 
-  // Revelar de inmediato cualquier sección que ya esté dentro del viewport inicial
+  // Revelar de inmediato cualquier sección que ya esté dentro o cerca del viewport inicial
   const vh = window.innerHeight || 900;
   sections.forEach((sec) => {
     const rect = sec.getBoundingClientRect();
-    if (rect.top < vh * 0.96) {
+    if (rect.top < vh * 1.1) {
       sec.classList.add('is-revealed');
     }
   });
@@ -114,7 +114,7 @@ export function initScrollReveals() {
         }
       });
     },
-    { threshold: 0.06, rootMargin: '0px 0px -32px 0px' }
+    { threshold: 0.01, rootMargin: '0px 0px 100px 0px' }
   );
 
   sections.forEach((sec) => {
@@ -122,4 +122,18 @@ export function initScrollReveals() {
       observer.observe(sec);
     }
   });
+
+  const revealHashTarget = () => {
+    const id = window.location.hash.replace(/^#/, '');
+    if (!id) return;
+    const targetIdx = sections.findIndex((s) => s.id === id);
+    if (targetIdx === -1) return;
+    for (let i = 0; i <= targetIdx; i++) {
+      sections[i].classList.add('is-revealed');
+      observer.unobserve(sections[i]);
+    }
+  };
+
+  window.addEventListener('hashchange', revealHashTarget);
+  revealHashTarget();
 }

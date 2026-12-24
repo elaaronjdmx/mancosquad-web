@@ -2,8 +2,9 @@
  * PUBG Xbox Clan Ranked Stats - Google Apps Script (MANCOSQUAD)
  *
  * Automatiza dos pestañas en Google Sheets:
- *   1. "Resumen Actual"     -> Tabla siempre al día con los 7 jugadores del clan.
- *   2. "Historial Semanal"  -> Agrega una foto con fecha cada lunes (o ejecución manual).
+ *   1. "Resumen Actual"     -> Tabla al día (cada 2 h en Opción 2, o manual).
+ *   2. "Historial Semanal"  -> Agrega una foto con fecha diario a las 4:00 AM
+ *                              (solo si cambió la fecha y hubo partidas o RP nuevos).
  *
  * Y expone un endpoint JSON público de SOLO LECTURA mediante doGet(e) para la web del clan,
  * SIN exponer la PUBG_API_KEY ni las Propiedades del Script.
@@ -28,7 +29,9 @@ const PUBG_CONFIG = {
   SUMMARY_SHEET: 'Resumen Actual',
   HISTORY_SHEET: 'Historial Semanal',
   TRIGGER_HANDLER: 'actualizarEstadisticasClan',
+  SUMMARY_TRIGGER_HANDLER: 'actualizarSoloResumen',
   DAILY_HOUR: 4, // 4:00 AM diario (zona horaria de la hoja de cálculo)
+  SUMMARY_INTERVAL_HOURS: 2, // Opción 2: refresco frecuente de "Resumen Actual"
   MONDAY_HOUR: 8, // 8:00 AM semanal (respaldo)
   PLAYERS: [
     'Carlosgtzmx',
@@ -52,10 +55,19 @@ function onOpen() {
     .addItem('2. Actualizar ahora (Resumen + Historial)', 'actualizarEstadisticasClan')
     .addItem('Actualizar solo Resumen Actual', 'actualizarSoloResumen')
     .addSeparator()
-    .addItem('3. Activar automático diario (4:00 AM)', 'instalarTriggerDiario')
+    .addItem('3. Activar Opción 2 (Resumen c/2h + Historial 4 AM)', 'instalarTriggersOpcion2')
+    .addItem('Activar solo diario (4:00 AM)', 'instalarTriggerDiario')
     .addItem('Activar automático semanal (lunes 8:00 AM)', 'instalarTriggerLunes')
-    .addItem('Desactivar automático', 'eliminarTriggersSemanales')
+    .addItem('Desactivar automáticos', 'eliminarTriggersAutomaticos')
     .addToUi();
+}
+
+function safeUiAlert_(message) {
+  try {
+    SpreadsheetApp.getUi().alert(message);
+  } catch (err) {
+    Logger.log(message);
+  }
 }
 
 /**
@@ -85,10 +97,13 @@ function configurarApiKey() {
 }
 
 /**
- * Instala un activador nativo de Google Apps Script para correr todos los días a las 4:00 AM.
+ * Opción 2: instala DOS activadores automáticos:
+ *   1. "Resumen Actual" cada 2 horas (sin tocar el historial).
+ *   2. "Resumen Actual" + "Historial Semanal" todos los días a las 4:00 AM
+ *      (solo agrega corte si cambió la fecha y hubo partidas o RP nuevos).
  */
-function instalarTriggerDiario() {
-  eliminarTriggersSemanales_(false);
+function instalarTriggersOpcion2() {
+  eliminarTriggersAutomaticos_(false);
 
   ScriptApp.newTrigger(PUBG_CONFIG.TRIGGER_HANDLER)
     .timeBased()
@@ -96,7 +111,32 @@ function instalarTriggerDiario() {
     .atHour(PUBG_CONFIG.DAILY_HOUR)
     .create();
 
-  SpreadsheetApp.getUi().alert(
+  ScriptApp.newTrigger(PUBG_CONFIG.SUMMARY_TRIGGER_HANDLER)
+    .timeBased()
+    .everyHours(PUBG_CONFIG.SUMMARY_INTERVAL_HOURS)
+    .create();
+
+  safeUiAlert_(
+    `¡Opción 2 activada!\n\n` +
+      `• Resumen Actual: se actualizará cada ${PUBG_CONFIG.SUMMARY_INTERVAL_HOURS} horas.\n` +
+      `• Historial Semanal: corte diario alrededor de las ${PUBG_CONFIG.DAILY_HOUR}:00 AM (hora de tu hoja).\n\n` +
+      `Solo agregará filas al historial si hubo al menos 1 partida nueva o cambio de RP.`
+  );
+}
+
+/**
+ * Instala un activador nativo de Google Apps Script para correr todos los días a las 4:00 AM.
+ */
+function instalarTriggerDiario() {
+  eliminarTriggersAutomaticos_(false);
+
+  ScriptApp.newTrigger(PUBG_CONFIG.TRIGGER_HANDLER)
+    .timeBased()
+    .everyDays(1)
+    .atHour(PUBG_CONFIG.DAILY_HOUR)
+    .create();
+
+  safeUiAlert_(
     `¡Automatización diaria activada!\n\nSe ejecutará automáticamente todos los días alrededor de las ${PUBG_CONFIG.DAILY_HOUR}:00 AM (hora de tu hoja de cálculo).\n\nSolo agregará filas al historial si hubo al menos 1 partida nueva o cambio de RP.`
   );
 }
@@ -105,7 +145,7 @@ function instalarTriggerDiario() {
  * Instala un activador nativo de Google Apps Script para correr todos los lunes.
  */
 function instalarTriggerLunes() {
-  eliminarTriggersSemanales_(false);
+  eliminarTriggersAutomaticos_(false);
 
   ScriptApp.newTrigger(PUBG_CONFIG.TRIGGER_HANDLER)
     .timeBased()
@@ -113,32 +153,43 @@ function instalarTriggerLunes() {
     .atHour(PUBG_CONFIG.MONDAY_HOUR)
     .create();
 
-  SpreadsheetApp.getUi().alert(
+  safeUiAlert_(
     `¡Automatización activada!\n\nSe ejecutará automáticamente todos los lunes alrededor de las ${PUBG_CONFIG.MONDAY_HOUR}:00 AM (hora de tu hoja de cálculo).`
   );
 }
 
 /**
- * Elimina triggers previos desde el menú.
+ * Elimina triggers automáticos previos (resumen frecuente, diario o semanal).
  */
-function eliminarTriggersSemanales() {
-  eliminarTriggersSemanales_(true);
+function eliminarTriggersAutomaticos() {
+  eliminarTriggersAutomaticos_(true);
 }
 
-function eliminarTriggersSemanales_(showAlert) {
+/**
+ * Alias de compatibilidad hacia atrás.
+ */
+function eliminarTriggersSemanales() {
+  eliminarTriggersAutomaticos();
+}
+
+function eliminarTriggersAutomaticos_(showAlert) {
+  const managedHandlers = [
+    PUBG_CONFIG.TRIGGER_HANDLER,
+    PUBG_CONFIG.SUMMARY_TRIGGER_HANDLER,
+  ];
   const triggers = ScriptApp.getProjectTriggers();
   let removed = 0;
   triggers.forEach((trigger) => {
-    if (trigger.getHandlerFunction() === PUBG_CONFIG.TRIGGER_HANDLER) {
+    if (managedHandlers.indexOf(trigger.getHandlerFunction()) !== -1) {
       ScriptApp.deleteTrigger(trigger);
       removed++;
     }
   });
   if (showAlert) {
-    SpreadsheetApp.getUi().alert(
+    safeUiAlert_(
       removed > 0
-        ? `Se eliminaron ${removed} activador(es) semanal(es).`
-        : 'No había activadores semanales activos.'
+        ? `Se eliminaron ${removed} activador(es) automático(s).`
+        : 'No había activadores automáticos activos.'
     );
   }
 }

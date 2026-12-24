@@ -111,6 +111,23 @@ mancosquad-web/
   - Ícono sutil de giro 3D (`.card-flip-badge`) en la esquina de cada carta coleccionable.
   - Scroll-reveal suave (`.has-scroll-reveal` / `.is-revealed`) y estados `:hover` más claros.
   - 5 tarjetas de premios alineadas en 1 sola fila en `>= 1180 px` (sin tarjeta huérfana).
+- **Activación Opción 2 (preparada en `apps-script/pubg_clan_apps_script.gs`, pendiente de pegar en Apps Script en vivo):**
+  - Menú **PUBG Clan → 3. Activar Opción 2 (Resumen c/2h + Historial 4 AM)** (`instalarTriggersOpcion2`):
+    - `actualizarSoloResumen` cada **2 horas** (actualiza solo `Resumen Actual` sin agregar filas al historial).
+    - `actualizarEstadisticasClan` **diario de 04:00 a 05:00 AM (GMT-07:00)** (actualiza `Resumen Actual` y agrega corte en `Historial Semanal` solo si cambió la fecha y hubo partidas o RP nuevos).
+  - *Nota:* incluye `safeUiAlert_` (funciona incluso si se ejecuta desde el editor de Apps Script sin UI) y `eliminarTriggersAutomaticos` (mantiene alias `eliminarTriggersSemanales` por compatibilidad).
+- **Verificación de corte en vivo (`2026-12-23 20:25 GMT-07:00`):**
+  - Endpoint `/exec` responde `HTTP 200`, `ok: true`.
+  - `lastUpdated`: **`2026-12-21 08:11`** · `snapshots`: `["2026-12-16", "2026-12-21"]`.
+  - Monito (`Carlosgtzmx`) sigue con `"Bronze 4"` en `Resumen Actual` y `"Bronze 2"` en la fila `2026-12-21` de `Historial Semanal`.
+  - El primer corte diario automático de las **4:00 AM** está programado para **`2026-12-24 04:00–05:00 AM (GMT-07:00)`**.
+- **Ajustes visuales y UX (verificados en escritorio `1440×900` y móvil `390×844`):**
+  - **Podio `#3`:** altura de pedestales aumentada (`64 / 46 / 36 px`), `line-height: 1` y tipografía fluida para que el `"3"` no se corte en escritorio ni móvil; K/A/D más compacto en celular.
+  - **Grid de divisiones (`#divisiones`):** removido `subgrid` de filas para que Platinum, Silver y Bronze abracen sus propias cartas sin dejar huecos verticales vacíos.
+  - **KPIs en móvil (`390×844`):** cuadrícula `2×2` + tarjeta impar final (`Daño prom.`) a ancho completo en fila propia (sin tarjeta huérfana).
+  - **Navegación inferior móvil (6 pestañas):** `Podio`, `Rangos`, `Duelo`, `Tabla`, `Semana`, `Premios` en una sola fila sin recortes ni scroll horizontal.
+  - **Scrollspy y scroll-reveal en las 7 secciones:** seguimiento determinístico por posición de scroll (`[aria-current="location"]` único, sin doble resaltado), `tabindex="-1"` en las secciones y revelado anticipado + inmediato al navegar con `#hash`.
+  - **Footer escritorio:** margen derecho (`padding-inline-end: 12rem`) para que el enlace *Google Sheet maestro* quede libre del badge flotante *Powered by Netlify*.
 - **Actualización diaria automática (4:00 AM):**
   - Activador semanal reemplazado por activador diario `04:00–05:00 AM (GMT-07:00)`.
   - Filtro `shouldAppendHistory_` para evitar duplicar el mismo día o guardar cortes idénticos sin partidas nuevas.
@@ -162,9 +179,10 @@ Repositorio local: `C:\Users\AaronJD\.gemini\antigravity\scratch\mancosquad-web`
 
 ## 6. Qué queda pendiente (y mejoras opcionales)
 
+- [ ] **Pegar script Opción 2 en Apps Script en vivo:** abrir *Extensiones → Apps Script*, reemplazar con [`apps-script/pubg_clan_apps_script.gs`](apps-script/pubg_clan_apps_script.gs), guardar, publicar *Nueva versión* en *Implementar → Gestionar implementaciones → Editar* (conserva la URL `/exec`), y ejecutar **PUBG Clan → 3. Activar Opción 2 (Resumen c/2h + Historial 4 AM)**.
 - [ ] **Limpiar dato histórico de Monito en el Sheet:** en la pestaña `Historial Semanal`, la fila de `Carlosgtzmx` del `2026-12-21` dice `"Bronze 2"` aunque sus RP/partidas no cambiaron y `Resumen Actual` reporta `"Bronze 4"`. El frontend ya corrige el falso cambio automáticamente, pero conviene dejar la celda en `"Bronze 4"` para consistencia total.
-- [ ] **Confirmar primer corte automático diario:** verificar mañana después de las 05:00 AM que `actualizarEstadisticasClan` corrió sin errores en Apps Script → *Ejecuciones*.
+- [ ] **Confirmar primer corte automático diario:** verificado el `2026-12-23 20:25 GMT-07:00` (`lastUpdated: 2026-12-21 08:11`, 2 cortes: `2026-12-16` y `2026-12-21`); falta confirmar después del **`2026-12-24 05:00 AM`** que corrió sin errores en Apps Script → *Ejecuciones*.
 - [ ] **Gráfica de líneas automática:** cuando exista el **3er corte** con partidas nuevas en `Historial Semanal`, la gráfica de líneas se activará sola en `#evolucion`.
 - [ ] **Repositorio remoto (GitHub) opcional:** conectar el repo local a GitHub y vincularlo a Netlify para despliegue continuo (CD) en cada `git push` sin subir manualmente.
-- [ ] **Opcional futuro — Opción 2 de sincronización:** si el clan quiere ver cambios a la 1–2 horas de jugar, agregar un trigger adicional para `actualizarSoloResumen` cada 1–2 horas manteniendo el corte de historial a las 4:00 AM.
+- [x] **Opción 2 de sincronización en código:** `instalarTriggersOpcion2` (`actualizarSoloResumen` cada 2 h + `actualizarEstadisticasClan` diario 4:00 AM) agregada a `apps-script/pubg_clan_apps_script.gs`.
 - [ ] **Opcional futuro — Recambio de foto grupal / dominio propio:** se pueden actualizar los avatares desde `?admin=1 → Foto del clan` o reemplazando `assets/avatars/*.jpg`; también es posible vincular un dominio personalizado en Netlify.
