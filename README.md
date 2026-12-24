@@ -1,0 +1,91 @@
+# MANCOSQUAD — PUBG: BATTLEGROUNDS (Xbox · Ranked Squad TPP)
+
+Página web táctica para el clan **MANCOSQUAD** (*"Hasta el último círculo"*), conectada en vivo a tu Google Sheet maestro mediante Google Apps Script (`doGet()`) **sin exponer tu API Key de PUBG**.
+
+## Estructura del proyecto
+
+```text
+mancosquad-web/
+├── index.html                           # Página principal con las 6 secciones tácticas
+├── css/styles.css                       # Estética azul marino, gris pizarra y dorado metálico
+├── js/
+│   ├── config.js                        # Identidad del clan, ROSTER (orden foto grupal) y URL /exec
+│   ├── fallback-data.js                 # Respaldo offline (2026-12-16 real + 2026-12-21 demo)
+│   ├── data.js                          # Fetch en vivo, respaldo KDA, tiers, deltas y destacados
+│   ├── avatars.js                       # Avatares circulares (foto grupal o emblema SVG) + calibrador
+│   ├── charts.js                        # Gráficas SVG nativas (progreso y barras divergentes)
+│   ├── render.js                        # Renderizado de las 6 secciones
+│   └── app.js                           # Orquestador, modales y tabla ordenable accesible
+├── apps-script/
+│   └── pubg_clan_apps_script.gs         # Script actualizado con doGet() JSON de solo lectura
+└── assets/                              # Coloca aquí tu foto grupal como squad-photo.jpg
+```
+
+---
+
+## 1. Publicar el endpoint JSON en Google Apps Script (`doGet()`)
+
+1. Abre tu Google Sheet maestro: **MANCOSQUAD PUBG - Ranked Stats**.
+2. Ve a **Extensiones → Apps Script**.
+3. Reemplaza el contenido por el archivo [`apps-script/pubg_clan_apps_script.gs`](apps-script/pubg_clan_apps_script.gs) y guarda (`Ctrl+S`).
+   - Todas tus funciones existentes (`onOpen`, `configurarApiKey`, `instalarTriggerLunes`, `actualizarEstadisticasClan`, etc.) se mantienen intactas.
+   - Se corrigió el cálculo de `kda` en `parseRankedStats_` porque la API de PUBG en consola suele devolver `0`; ahora siempre aplica `(Kills + Assists) / Deaths` (respaldo `0` si `Deaths = 0`).
+   - La nueva función `doGet(e)` **nunca** lee `PropertiesService` ni expone tu `PUBG_API_KEY`.
+4. Haz clic en **Implementar → Nueva implementación**:
+   - Tipo: **Aplicación web**
+   - Descripción: `MANCOSQUAD JSON API`
+   - Ejecutar como: **Yo**
+   - Quién tiene acceso: **Cualquier persona**
+5. Copia la **URL de la aplicación web** (termina en `/exec`).
+
+> **Importante:** Cuando hagas cambios futuros al script, publica una **nueva versión** en *Implementar → Gestionar implementaciones → Editar* para conservar la misma URL `/exec`.
+
+---
+
+## 2. Conectar la web al endpoint en vivo
+
+Tienes dos opciones:
+
+- **Desde el navegador (rápido):** abre la web, haz clic en **Conectar Google Sheet**, pega la URL `/exec` y pulsa **Guardar y conectar**.
+- **Fijo para todo el clan:** pega la URL en `CLAN_CONFIG.appsScriptUrl` dentro de [`js/config.js`](js/config.js).
+
+> La petición `fetch()` no añade encabezados personalizados para evitar errores de *preflight CORS* con las redirecciones `302` de Google Apps Script.
+
+---
+
+## 3. Agregar y calibrar la foto grupal
+
+El orden oficial de izquierda a derecha ya está configurado en `js/config.js`:
+
+`Monito` (`Carlosgtzmx`) → `Nady` (`Nady3`) → `Aarón` (`aaronjdmx`) → `MickMars` (`MickMars01`) → `Bubu` (`BubuSavage24`) → `Joso` (`JosoJaguar96`) → `Jeketor` (`HECTORPE50`)
+
+- **Opción A (permanente):** guarda la imagen en `assets/squad-photo.jpg`.
+- **Opción B (desde la UI):** pulsa **Foto del clan** en la barra superior, sube la foto, ajusta `X`, `Y` y `Zoom` por jugador hasta que cada rostro quede centrado en su círculo, y opcionalmente pulsa **Copiar JSON** para pegar los valores definitivos en `js/config.js`.
+
+Mientras no haya foto grupal cargada, cada jugador muestra automáticamente un avatar circular SVG táctico con sus iniciales y el anillo del color de su división Ranked actual.
+
+---
+
+## 4. Ejecutar localmente
+
+Como usa ES Modules (`type="module"`), ábrela con un servidor local (no con `file://`):
+
+```powershell
+cd C:\Users\AaronJD\.gemini\antigravity\scratch\mancosquad-web
+python -m http.server 4173
+```
+
+Luego visita `http://localhost:4173`.
+
+## 5. Desplegar gratis
+
+- **Netlify:** arrastra la carpeta `mancosquad-web` a [app.netlify.com/drop](https://app.netlify.com/drop) o conéctala vía Git.
+- **GitHub Pages:** sube el contenido a un repositorio público y activa *Settings → Pages → Branch: main / root*.
+
+---
+
+## Notas técnicas
+
+- **Respaldo KDA:** si una celda de la hoja llega como `0` o `0,00`, tanto el Apps Script (`computeKda_`) como el frontend (`computeKda`) calculan automáticamente `(Kills + Assists) / Deaths`.
+- **Rangos oficiales:** la web muestra siempre la división exacta devuelta por la API oficial de PUBG / Google Sheets (por ejemplo, `Bronze 4` para `Carlosgtzmx` con `1,034 RP`).
+- **Sin dependencias de runtime:** HTML5, CSS moderno y JavaScript nativo con gráficas SVG propias.
