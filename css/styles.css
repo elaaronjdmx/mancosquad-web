@@ -1348,7 +1348,7 @@ h2 {
   justify-content: flex-start;
   gap: 0.35rem;
   inline-size: 100%;
-  min-block-size: 42px;
+  min-block-size: 44px;
   padding: 0.7rem 0.8rem;
   border: 0;
   background: transparent;
@@ -2594,6 +2594,706 @@ th[aria-sort='descending'] .sort-icon::before {
   inset-inline: 22%;
   border-block-start: 3px solid var(--gold-bright);
   border-radius: 0 0 3px 3px;
+}
+
+/* ==========================================================================
+   Fase 3: Podio Top 3, Cartas Flip, Airdrop, Duelo 1v1, Confeti y Sonido
+   ========================================================================== */
+
+.confetti-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  inline-size: 100%;
+  block-size: 100%;
+  pointer-events: none;
+}
+
+.sound-toggle-btn[aria-pressed='true'] {
+  border-color: var(--gold-bright);
+  color: var(--gold-bright);
+  background: color-mix(in oklab, var(--gold) 14%, transparent);
+}
+
+/* Banner Winner Winner Chicken Dinner */
+.chicken-banner {
+  border-radius: var(--radius-lg);
+  border: 1.5px solid color-mix(in oklab, var(--gold) 72%, transparent);
+  background:
+    linear-gradient(120deg, color-mix(in oklab, var(--gold) 18%, var(--bg-panel-elev)) 0%, var(--bg-panel) 55%, color-mix(in oklab, var(--blue-zone) 12%, var(--bg-panel)) 100%);
+  padding: 1rem 1.2rem;
+}
+
+.chicken-banner-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.9rem 1.25rem;
+}
+
+.chicken-banner-copy {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.chicken-eyebrow {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gold-bright);
+}
+
+.chicken-banner-copy p {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+.chicken-winners-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.chicken-winner-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.28rem 0.65rem 0.28rem 0.32rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in oklab, var(--gold) 50%, var(--border-strong));
+  background: color-mix(in oklab, var(--bg-void) 65%, var(--bg-panel));
+  font-size: 0.85rem;
+  color: var(--text-primary);
+}
+
+.chicken-win-plus {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--pos);
+}
+
+/* Podio Top 3 */
+.podium-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.podium-panel {
+  overflow: clip;
+}
+
+.podium-stage {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: 0.85rem;
+  padding: 1.6rem 1.2rem 0;
+  background:
+    radial-gradient(ellipse 75% 60% at 50% 0%, color-mix(in oklab, var(--gold) 14%, transparent), transparent 72%);
+  border-block-end: 1px solid var(--border-subtle);
+}
+
+.podium-slot {
+  display: grid;
+  justify-items: stretch;
+  gap: 0;
+}
+
+.podium-card {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 0.22rem;
+  padding: 1rem 0.65rem 0.9rem;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  border: 1.5px solid color-mix(in oklab, var(--tier-color) 52%, var(--border-subtle));
+  border-block-end: 0;
+  background: linear-gradient(180deg, color-mix(in oklab, var(--tier-color) 16%, var(--bg-panel-elev)) 0%, var(--bg-panel) 100%);
+}
+
+.podium-slot--1 .podium-card {
+  border-color: var(--gold-bright);
+  background: linear-gradient(180deg, color-mix(in oklab, var(--gold) 22%, var(--bg-panel-elev)) 0%, var(--bg-panel) 100%);
+}
+
+.podium-medal {
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.podium-pos-label {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.podium-name {
+  margin: 0.15rem 0 0;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  line-height: 1;
+}
+
+.podium-tag {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-inline-size: 100%;
+}
+
+.podium-value {
+  margin-block-start: 0.28rem;
+  font-family: var(--font-mono);
+  font-size: 1.55rem;
+  font-weight: 800;
+  color: var(--gold-bright);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.05;
+}
+
+.podium-unit {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+.podium-sub {
+  margin-block-start: 0.15rem;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+}
+
+.podium-pedestal {
+  display: grid;
+  place-items: center;
+  border-radius: 6px 6px 0 0;
+  font-family: var(--font-display);
+  font-size: 1.65rem;
+  font-weight: 800;
+  color: #0b101d;
+}
+
+.podium-slot--1 .podium-pedestal {
+  block-size: 56px;
+  background: linear-gradient(180deg, #f5d469, #a6821c);
+}
+
+.podium-slot--2 .podium-pedestal {
+  block-size: 38px;
+  background: linear-gradient(180deg, #e2e8f0, #64748b);
+}
+
+.podium-slot--3 .podium-pedestal {
+  block-size: 26px;
+  background: linear-gradient(180deg, #f59e0b, #92400e);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes podium-rise {
+    from {
+      opacity: 0;
+      transform: translateY(18px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .podium-stage.is-animated .podium-slot--1 {
+    animation: podium-rise 0.38s ease-out both;
+  }
+
+  .podium-stage.is-animated .podium-slot--2 {
+    animation: podium-rise 0.38s ease-out 0.08s both;
+  }
+
+  .podium-stage.is-animated .podium-slot--3 {
+    animation: podium-rise 0.38s ease-out 0.14s both;
+  }
+}
+
+.podium-rest-list {
+  padding-block: 0.35rem;
+}
+
+.podium-footnote {
+  margin: 0.6rem 0 0;
+  font-size: 0.84rem;
+  color: var(--text-muted);
+}
+
+/* Cartas coleccionables Flip */
+.collectible-grid {
+  display: grid;
+  gap: 0.8rem;
+  padding: 0.95rem;
+}
+
+.collectible-card {
+  perspective: 1100px;
+}
+
+.collectible-card-inner {
+  display: grid;
+  position: relative;
+  transform-style: preserve-3d;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .collectible-card-inner {
+    transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+.collectible-card.is-flipped .collectible-card-inner {
+  transform: rotateY(180deg);
+}
+
+.collectible-face {
+  grid-area: 1 / 1;
+  display: grid;
+  align-content: space-between;
+  gap: 0.65rem;
+  inline-size: 100%;
+  min-block-size: 264px;
+  padding: 0.95rem;
+  border-radius: var(--radius-md);
+  border: 2px solid color-mix(in oklab, var(--tier-color) 72%, var(--border-subtle));
+  background:
+    linear-gradient(155deg, color-mix(in oklab, var(--tier-color) 18%, var(--bg-panel-elev)) 0%, var(--bg-panel) 60%, var(--bg-void) 100%);
+  color: var(--text-primary);
+  text-align: center;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.collectible-front {
+  font: inherit;
+  cursor: pointer;
+}
+
+.collectible-back {
+  transform: rotateY(180deg);
+  background:
+    linear-gradient(160deg, var(--bg-panel-elev) 0%, var(--bg-void) 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .collectible-card.is-flipped .collectible-card-inner {
+    transform: none;
+  }
+
+  .collectible-back {
+    transform: none;
+    display: none;
+  }
+
+  .collectible-card.is-flipped .collectible-front {
+    display: none;
+  }
+
+  .collectible-card.is-flipped .collectible-back {
+    display: grid;
+  }
+}
+
+.card-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.card-avatar-wrap {
+  display: grid;
+  place-items: center;
+}
+
+.card-identity strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  font-weight: 800;
+  line-height: 1.05;
+}
+
+.card-identity span {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.card-mini-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem;
+  padding: 0.48rem;
+  border-radius: var(--radius-sm);
+  background: color-mix(in oklab, var(--bg-void) 60%, transparent);
+  border: 1px solid color-mix(in oklab, var(--border-subtle) 80%, transparent);
+}
+
+.card-mini-stats b {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.96rem;
+  color: var(--gold-bright);
+  font-variant-numeric: tabular-nums;
+}
+
+.card-mini-stats span {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.card-flip-hint {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.card-back-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.42rem;
+  margin: 0;
+  text-align: start;
+}
+
+.card-back-grid div {
+  padding: 0.38rem 0.5rem;
+  border-radius: 6px;
+  background: color-mix(in oklab, var(--bg-void) 55%, transparent);
+  border: 1px solid color-mix(in oklab, var(--border-subtle) 70%, transparent);
+}
+
+.card-back-grid dt {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.card-back-grid dd {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.card-back-delta {
+  padding: 0.25rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in oklab, var(--blue-zone) 45%, transparent);
+  background: color-mix(in oklab, var(--blue-zone) 12%, transparent);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+}
+
+.card-back-actions {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.45rem;
+}
+
+.accordion-share-btn {
+  inline-size: 100%;
+  margin-block-start: 0.75rem;
+}
+
+/* Duelo 1 vs 1 */
+.duel-panel {
+  padding: 1.2rem;
+  display: grid;
+  gap: 1.2rem;
+}
+
+.duel-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: end;
+  gap: 0.75rem;
+}
+
+.duel-select-field select {
+  inline-size: 100%;
+}
+
+.duel-action-btns {
+  display: flex;
+  gap: 0.45rem;
+}
+
+.duel-arena {
+  display: grid;
+  gap: 1.15rem;
+}
+
+.duel-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem;
+  border-radius: var(--radius-md);
+  background: color-mix(in oklab, var(--bg-void) 52%, var(--bg-panel));
+  border: 1px solid var(--border-subtle);
+}
+
+.duel-fighter {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 0.35rem;
+}
+
+.duel-fighter strong {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+
+.duel-scoreboard {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.duel-score {
+  font-family: var(--font-mono);
+  font-size: 2rem;
+  font-weight: 800;
+  color: var(--text-muted);
+}
+
+.duel-score.is-leading {
+  color: var(--gold-bright);
+}
+
+.duel-vs-badge {
+  padding: 0.28rem 0.62rem;
+  border-radius: 999px;
+  border: 1px solid var(--gold);
+  background: color-mix(in oklab, var(--gold) 15%, transparent);
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--gold-bright);
+}
+
+.duel-bars {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.duel-stat-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 88px minmax(0, 1fr);
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.duel-stat-label {
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.duel-side {
+  display: grid;
+  gap: 0.22rem;
+}
+
+.duel-side--a {
+  justify-items: end;
+}
+
+.duel-side--b {
+  justify-items: start;
+}
+
+.duel-val {
+  font-family: var(--font-mono);
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.duel-side.is-winner .duel-val {
+  color: var(--gold-bright);
+}
+
+.duel-track {
+  inline-size: 100%;
+  block-size: 10px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--bg-void) 75%, var(--bg-slate));
+  display: flex;
+  overflow: clip;
+}
+
+.duel-side--a .duel-track {
+  justify-content: flex-end;
+}
+
+.duel-track span {
+  display: block;
+  block-size: 100%;
+  border-radius: 999px;
+  background: #475569;
+}
+
+.duel-side--a.is-winner .duel-track span {
+  background: linear-gradient(270deg, var(--gold-bright), var(--gold-deep));
+}
+
+.duel-side--b.is-winner .duel-track span {
+  background: linear-gradient(90deg, var(--blue-zone), var(--blue-zone-deep));
+}
+
+/* Airdrop Semanal interactivo */
+.airdrop-crate-stage {
+  display: grid;
+  place-items: center;
+}
+
+.airdrop-open-btn {
+  display: grid;
+  justify-items: center;
+  gap: 0.55rem;
+  inline-size: min(100%, 460px);
+  min-block-size: 210px;
+  padding: 1.65rem 1.4rem;
+  border-radius: var(--radius-lg);
+  border: 2px dashed color-mix(in oklab, var(--gold) 68%, transparent);
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 45%, color-mix(in oklab, #ef4444 16%, transparent), transparent 72%),
+    linear-gradient(180deg, var(--bg-panel-elev) 0%, var(--bg-panel) 100%);
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.airdrop-open-btn:hover {
+  border-color: var(--gold-bright);
+  transform: translateY(-2px);
+}
+
+.airdrop-cta-title {
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--gold-bright);
+}
+
+.airdrop-cta-sub {
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes crate-float {
+    0%, 100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-6px);
+    }
+  }
+
+  .airdrop-crate-svg {
+    animation: crate-float 3.2s ease-in-out infinite;
+  }
+}
+
+.airdrop-reset-row {
+  display: flex;
+  justify-content: center;
+  margin-block-start: 1rem;
+}
+
+.highlight-card--sniper {
+  border-color: color-mix(in oklab, var(--blue-zone) 55%, var(--border-subtle));
+}
+
+.highlight-card--support {
+  border-color: color-mix(in oklab, var(--pos) 50%, var(--border-subtle));
+}
+
+.highlight-card--manco {
+  border-color: color-mix(in oklab, #f59e0b 55%, var(--border-subtle));
+}
+
+@media (max-width: 680px) {
+  .podium-stage {
+    padding: 1.15rem 0.5rem 0;
+    gap: 0.4rem;
+  }
+
+  .podium-card {
+    padding: 0.7rem 0.35rem 0.65rem;
+  }
+
+  .podium-name {
+    font-size: 1.08rem;
+  }
+
+  .podium-value {
+    font-size: 1.15rem;
+  }
+
+  .podium-tag,
+  .podium-sub {
+    font-size: 0.68rem;
+  }
+
+  .duel-controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .duel-action-btns {
+    justify-content: center;
+  }
+
+  .duel-stat-row {
+    grid-template-columns: minmax(0, 1fr) 68px minmax(0, 1fr);
+    gap: 0.4rem;
+  }
+
+  .duel-score {
+    font-size: 1.5rem;
+  }
+
+  .card-back-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* Forced Colors Mode (Windows High Contrast) */

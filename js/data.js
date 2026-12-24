@@ -558,6 +558,141 @@ export function computeWeeklyHighlights(currentPlayers, evolutionRows) {
 }
 
 /**
+ * Devuelve los jugadores reales que sumaron al menos +1 Win en el corte semanal.
+ */
+export function getWeeklyWinGainers(evolutionRows) {
+  return (evolutionRows || [])
+    .filter((e) => e && e.hasComparison && e.deltaWins > 0)
+    .sort((a, b) => b.deltaWins - a.deltaWins || b.deltaRp - a.deltaRp);
+}
+
+/**
+ * Calcula los premios del Airdrop Semanal con datos 100% reales:
+ *   - `mvp`: MVP (mayor progreso semanal si hay deltas, o líder de RP)
+ *   - `sniper`: Francotirador (mayor daño promedio > 0)
+ *   - `support`: Mejor apoyo (más assists > 0)
+ *   - `manco`: Manco de la semana (humor amistoso sin ofender; menor KDA entre quienes jugaron y tuvieron deaths)
+ * Omite automáticamente cualquier premio con valor <= 0.
+ */
+export function computeAirdropAwards(currentPlayers, evolutionRows) {
+  const evoByTag = new Map((evolutionRows || []).map((e) => [e.gamertag.toLowerCase(), e]));
+  const hasDeltas = (evolutionRows || []).some(
+    (e) => e.hasComparison && (e.deltaRp !== 0 || e.deltaRounds !== 0 || e.deltaKda !== 0 || e.deltaDamage !== 0)
+  );
+
+  // 1. MVP
+  let mvpAward = null;
+  if (hasDeltas) {
+    const maxRp = Math.max(1, ...evolutionRows.map((e) => Math.max(0, e.deltaRp)));
+    const maxKda = Math.max(0.01, ...evolutionRows.map((e) => Math.max(0, e.deltaKda)));
+    const maxDmg = Math.max(0.1, ...evolutionRows.map((e) => Math.max(0, e.deltaDamage)));
+    const maxWins = Math.max(1, ...evolutionRows.map((e) => Math.max(0, e.deltaWins)));
+
+    const scored = evolutionRows
+      .filter((e) => e.hasComparison && e.deltaRounds >= 0)
+      .map((e) => {
+        const score =
+          (Math.max(0, e.deltaRp) / maxRp) * 0.38 +
+          (Math.max(0, e.deltaKda) / maxKda) * 0.25 +
+          (Math.max(0, e.deltaDamage) / maxDmg) * 0.2 +
+          (Math.max(0, e.deltaWins) / maxWins) * 0.17;
+        return { evo: e, score: Math.round(score * 100) };
+      })
+      .sort((a, b) => b.score - a.score);
+
+    const best = scored[0];
+    if (best && best.score > 0) {
+      mvpAward = {
+        id: 'mvp',
+        eyebrow: 'MVP de la semana',
+        player: best.evo.curr,
+        metricValue: best.score,
+        primaryValue: `${best.score} pts`,
+        primaryLabel: 'Índice semanal de progreso',
+        detail: `${formatSignedInt(best.evo.deltaRp)} RP · ${formatSignedFixed(best.evo.deltaKda, 2)} KDA · ${formatSignedFixed(best.evo.deltaDamage, 1)} Daño`,
+        deltaBadge: best.evo.deltaWins > 0 ? `${formatSignedInt(best.evo.deltaWins)} Win semana` : `${formatSignedInt(best.evo.deltaRp)} RP`,
+      };
+    }
+  } else if (currentPlayers.length > 0) {
+    const leader = currentPlayers.slice().sort((a, b) => b.rp - a.rp || b.kda - a.kda)[0];
+    if (leader && leader.rp > 0) {
+      mvpAward = {
+        id: 'mvp',
+        eyebrow: 'MVP del escuadrón',
+        player: leader,
+        metricValue: leader.rp,
+        primaryValue: `${leader.rp.toLocaleString('es-MX')} RP`,
+        primaryLabel: leader.rank,
+        detail: `${leader.kda.toFixed(2)} KDA · ${leader.avgDamage.toFixed(1)} Daño prom.`,
+        deltaBadge: leader.wins > 0 ? `${leader.wins} Wins` : leader.rank,
+      };
+    }
+  }
+
+  // 2. Francotirador (más daño promedio)
+  const topSniper = currentPlayers.slice().sort((a, b) => b.avgDamage - a.avgDamage || b.kills - a.kills)[0];
+  const sniperEvo = topSniper ? evoByTag.get(topSniper.gamertag.toLowerCase()) : null;
+  const sniperAward =
+    topSniper && topSniper.avgDamage > 0
+      ? {
+          id: 'sniper',
+          eyebrow: 'Francotirador',
+          player: topSniper,
+          metricValue: topSniper.avgDamage,
+          primaryValue: `${topSniper.avgDamage.toFixed(1)}`,
+          primaryLabel: 'Daño promedio por partida',
+          detail: `${topSniper.kills} kills en ${topSniper.rounds} partidas · ${topSniper.kda.toFixed(2)} KDA`,
+          deltaBadge:
+            sniperEvo && sniperEvo.hasComparison && sniperEvo.deltaDamage !== 0
+              ? `${formatSignedFixed(sniperEvo.deltaDamage, 1)} vs corte ant.`
+              : `${topSniper.kills} Kills`,
+        }
+      : null;
+
+  // 3. Mejor apoyo (más assists)
+  const topSupport = currentPlayers.slice().sort((a, b) => b.assists - a.assists || b.wins - a.wins)[0];
+  const supportEvo = topSupport ? evoByTag.get(topSupport.gamertag.toLowerCase()) : null;
+  const supportAward =
+    topSupport && topSupport.assists > 0
+      ? {
+          id: 'support',
+          eyebrow: 'Mejor apoyo',
+          player: topSupport,
+          metricValue: topSupport.assists,
+          primaryValue: `${topSupport.assists}`,
+          primaryLabel: 'Asistencias totales de temporada',
+          detail: `${topSupport.kills} kills · ${topSupport.wins} wins · ${topSupport.rank}`,
+          deltaBadge:
+            supportEvo && supportEvo.hasComparison && supportEvo.deltaAssists > 0
+              ? `${formatSignedInt(supportEvo.deltaAssists)} assists semana`
+              : 'Trabajo en equipo',
+        }
+      : null;
+
+  // 4. Manco de la semana (humor amistoso sin ofender, basado estrictamente en stats reales)
+  const activeWithDeaths = currentPlayers.filter((p) => p.rounds > 0 && p.deaths > 0);
+  const mancoCandidate = activeWithDeaths
+    .slice()
+    .sort((a, b) => a.kda - b.kda || a.avgDamage - b.avgDamage)[0];
+  const mancoAward = mancoCandidate
+    ? {
+        id: 'manco',
+        eyebrow: 'Manco de la semana',
+        player: mancoCandidate,
+        metricValue: mancoCandidate.deaths,
+        primaryValue: `${mancoCandidate.kda.toFixed(2)}`,
+        primaryLabel: 'KDA · Escudo humano oficial',
+        detail: `${mancoCandidate.deaths} deaths en ${mancoCandidate.rounds} partidas — alguien tiene que atraer el plomo 😄`,
+        deltaBadge: 'Con cariño, bro',
+      }
+    : null;
+
+  return [mvpAward, sniperAward, supportAward, mancoAward].filter(
+    (card) => card && Number(card.metricValue) > 0
+  );
+}
+
+/**
  * Formatea un entero con signo explícito (+83 / -12 / 0).
  */
 export function formatSignedInt(val) {

@@ -71,13 +71,24 @@
 
         <nav class="topbar-nav" aria-label="Secciones del clan">
           <a href="#rankings">Rankings</a>
-          <a href="#divisiones">Divisiones</a>
+          <a href="#divisiones">Rangos</a>
+          <a href="#duelo">Duelo</a>
           <a href="#tabla-completa">Estadísticas</a>
-          <a href="#evolucion">Evolución</a>
-          <a href="#destacados">Destacados</a>
+          <a href="#evolucion">Semana</a>
+          <a href="#destacados">Premios</a>
         </nav>
 
         <div class="topbar-actions">
+          <button
+            type="button"
+            class="btn btn--ghost btn--sm sound-toggle-btn"
+            id="sound-toggle-btn"
+            aria-pressed="false"
+            aria-label="Activar sonidos opcionales"
+          >
+            <span class="sound-icon" aria-hidden="true">🔇</span>
+            <span class="sound-label">Sonido</span>
+          </button>
           <button type="button" class="btn btn--ghost btn--sm" data-open-avatars data-admin-only hidden>
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <rect x="3" y="3" width="18" height="18" rx="2" />
@@ -297,73 +308,81 @@
 
           <!-- KPIs globales -->
           <div class="hero-kpis" id="hero-kpis" aria-label="Resumen global del escuadrón"></div>
+
+          <!-- Banner Winner Winner Chicken Dinner (solo cuando alguien suma wins) -->
+          <div id="chicken-dinner-banner" class="chicken-banner" hidden></div>
         </div>
       </section>
 
-      <!-- 2. RANKINGS LADO A LADO: KDA & WINS -->
+      <!-- 2. PODIO ANIMADO TOP 3 + #4–#7 -->
       <section class="section" id="rankings" aria-labelledby="rankings-heading">
         <div class="container">
           <div class="section-header">
             <div>
               <p class="section-eyebrow">Clasificación de combate</p>
-              <h2 id="rankings-heading">Rankings del escuadrón</h2>
+              <h2 id="rankings-heading">Podio del escuadrón</h2>
             </div>
-            <p class="section-desc">
-              Orden descendente en vivo. Fórmula oficial KDA: <code>(Kills + Assists) / Deaths</code>.
-            </p>
+            <div class="podium-tabs" role="tablist" aria-label="Ordenar podio por métrica">
+              <button type="button" role="tab" class="metric-tab is-active" data-podium-metric="kda" aria-selected="true">KDA</button>
+              <button type="button" role="tab" class="metric-tab" data-podium-metric="wins" aria-selected="false">Wins</button>
+              <button type="button" role="tab" class="metric-tab" data-podium-metric="avgDamage" aria-selected="false">Daño</button>
+              <button type="button" role="tab" class="metric-tab" data-podium-metric="rp" aria-selected="false">RP</button>
+            </div>
           </div>
 
-          <div class="rankings-grid">
-            <article class="panel ranking-panel">
-              <header class="panel-header">
-                <h3>
-                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <circle cx="12" cy="12" r="9" />
-                    <line x1="12" y1="2" x2="12" y2="6" />
-                    <line x1="12" y1="18" x2="12" y2="22" />
-                    <line x1="2" y1="12" x2="6" y2="12" />
-                    <line x1="18" y1="12" x2="22" y2="12" />
-                  </svg>
-                  <span>Ranking KDA</span>
-                </h3>
-                <span class="panel-tag">Descendente</span>
-              </header>
-              <ol class="rank-list" id="ranking-kda-list"></ol>
-            </article>
-
-            <article class="panel ranking-panel">
-              <header class="panel-header">
-                <h3>
-                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
-                    <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
-                    <path d="M4 22h16" />
-                    <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
-                  </svg>
-                  <span>Ranking Wins</span>
-                </h3>
-                <span class="panel-tag panel-tag--gold">Chicken Dinners</span>
-              </header>
-              <ol class="rank-list" id="ranking-wins-list"></ol>
-            </article>
+          <div class="panel podium-panel">
+            <div class="podium-stage" id="podium-stage"></div>
+            <ol class="rank-list podium-rest-list" id="podium-rest-list" aria-label="Posiciones 4 a 7"></ol>
           </div>
+          <p class="podium-footnote">Fórmula oficial KDA: <code>(Kills + Assists) / Deaths</code>.</p>
         </div>
       </section>
 
-      <!-- 3. PANEL DE RANKED TIER ACTUAL -->
+      <!-- 3. CARTAS COLECCIONABLES POR RANKED TIER -->
       <section class="section" id="divisiones" aria-labelledby="divisiones-heading">
         <div class="container">
           <div class="section-header">
             <div>
-              <p class="section-eyebrow">Distribución por división</p>
+              <p class="section-eyebrow">Cartas coleccionables · Toca para voltear</p>
               <h2 id="divisiones-heading">Ranked Tier actual</h2>
             </div>
             <p class="section-desc">
-              Los rangos y sub-divisiones reflejan exactamente lo reportado por la API oficial de PUBG (KRAFTON) en Google Sheets.
+              Los rangos reflejan exactamente lo reportado por la API oficial de PUBG (KRAFTON). Voltea cualquier carta para ver todo y compartirla en WhatsApp.
             </p>
           </div>
 
           <div class="tier-grid" id="tier-grid"></div>
+        </div>
+      </section>
+
+      <!-- NUEVO: DUELO 1 VS 1 -->
+      <section class="section" id="duelo" aria-labelledby="duelo-heading">
+        <div class="container">
+          <div class="section-header">
+            <div>
+              <p class="section-eyebrow">Cara a cara</p>
+              <h2 id="duelo-heading">Duelo 1 vs 1</h2>
+            </div>
+            <p class="section-desc">Elige dos jugadores del clan y compara sus stats reales.</p>
+          </div>
+
+          <div class="panel duel-panel">
+            <div class="duel-controls">
+              <label class="select-field duel-select-field">
+                <span>Jugador A</span>
+                <select id="duel-player-a"></select>
+              </label>
+              <div class="duel-action-btns">
+                <button type="button" class="btn btn--secondary" id="duel-swap-btn" aria-label="Intercambiar jugadores">⇄</button>
+                <button type="button" class="btn btn--ghost" id="duel-random-btn">Aleatorio</button>
+              </div>
+              <label class="select-field duel-select-field">
+                <span>Jugador B</span>
+                <select id="duel-player-b"></select>
+              </label>
+            </div>
+            <div id="duel-arena" class="duel-arena"></div>
+          </div>
         </div>
       </section>
 
@@ -580,7 +599,7 @@
         </div>
       </section>
 
-      <!-- 6. DESTACADOS DE LA SEMANA (AIRDROP) -->
+      <!-- 6. AIRDROP SEMANAL INTERACTIVO (PREMIOS REALES) -->
       <section class="section" id="destacados" aria-labelledby="destacados-heading">
         <div class="container">
           <div class="section-header">
@@ -594,14 +613,41 @@
                 </svg>
                 <span>Airdrop semanal</span>
               </p>
-              <h2 id="destacados-heading">Destacados de la semana</h2>
+              <h2 id="destacados-heading">Premios del escuadrón</h2>
             </div>
             <p class="section-desc">
-              Reconocimientos automáticos calculados a partir del último corte y el progreso acumulado.
+              Toca la caja para revelar MVP, Francotirador, Mejor apoyo y Manco de la semana (solo con datos reales).
             </p>
           </div>
 
-          <div class="highlights-grid" id="highlights-grid"></div>
+          <div class="airdrop-crate-stage" id="airdrop-crate-stage">
+            <button type="button" class="airdrop-open-btn" id="airdrop-open-btn">
+              <svg class="airdrop-crate-svg" viewBox="0 0 160 132" width="144" height="118" aria-hidden="true" focusable="false">
+                <g class="crate-lid">
+                  <rect x="24" y="28" width="112" height="28" rx="6" fill="#dc2626" stroke="#f2cf66" stroke-width="3" />
+                  <rect x="66" y="28" width="28" height="28" fill="#b91c1c" />
+                  <rect x="70" y="36" width="20" height="12" rx="3" fill="#f2cf66" />
+                </g>
+                <g class="crate-body">
+                  <rect x="28" y="54" width="104" height="62" rx="6" fill="#1d4ed8" stroke="#f2cf66" stroke-width="3" />
+                  <line x1="80" y1="54" x2="80" y2="116" stroke="#f2cf66" stroke-width="4" />
+                  <line x1="28" y1="84" x2="132" y2="84" stroke="#0f2b75" stroke-width="3" />
+                  <rect x="68" y="75" width="24" height="18" rx="3" fill="#f2cf66" />
+                  <circle cx="80" cy="84" r="3" fill="#0b1426" />
+                </g>
+                <ellipse cx="80" cy="122" rx="52" ry="7" fill="#ef4444" opacity="0.28" />
+              </svg>
+              <strong class="airdrop-cta-title">Toca para abrir el Airdrop semanal</strong>
+              <span class="airdrop-cta-sub">Revela los premios calculados con tus estadísticas en vivo</span>
+            </button>
+          </div>
+
+          <div id="airdrop-revealed" hidden>
+            <div class="highlights-grid" id="highlights-grid"></div>
+            <div class="airdrop-reset-row">
+              <button type="button" class="btn btn--ghost" id="airdrop-reset-btn">Cerrar caja</button>
+            </div>
+          </div>
         </div>
       </section>
     </main>
@@ -667,6 +713,9 @@
         <span>Premios</span>
       </a>
     </nav>
+
+    <!-- Canvas de confeti para Chicken Dinner -->
+    <canvas id="confetti-canvas" class="confetti-canvas" aria-hidden="true"></canvas>
 
     <!-- Toast de notificaciones -->
     <div id="toast-banner" class="toast" role="status" aria-live="polite" hidden></div>

@@ -62,6 +62,7 @@ function renderHighlightIcon(id) {
           <polyline points="17 6 23 6 23 12" />
         </svg>
       `;
+    case 'sniper':
     case 'damage':
       return `
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
@@ -71,6 +72,22 @@ function renderHighlightIcon(id) {
           <line x1="2" y1="12" x2="6" y2="12" />
           <line x1="18" y1="12" x2="22" y2="12" />
           <circle cx="12" cy="12" r="2.2" fill="currentColor" />
+        </svg>
+      `;
+    case 'support':
+      return `
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6.3 5.5 5.5 0 0 1 21.5 12c-2.5 4.5-9.5 9-9.5 9z" />
+          <path d="M12 9v6M9 12h6" />
+        </svg>
+      `;
+    case 'manco':
+      return `
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <circle cx="9" cy="10" r="1" fill="currentColor" />
+          <circle cx="15" cy="10" r="1" fill="currentColor" />
+          <path d="M8.5 15c1.1 1.4 2.2 2 3.5 2s2.4-.6 3.5-2" />
         </svg>
       `;
     default:
@@ -154,112 +171,191 @@ export function renderHeroMeta(data) {
 /**
  * Sección 2: Rankings lado a lado (KDA y Wins).
  */
-export function renderRankings(players) {
-  const kdaEl = document.getElementById('ranking-kda-list');
-  const winsEl = document.getElementById('ranking-wins-list');
+const PODIUM_METRICS = {
+  kda: {
+    key: 'kda',
+    label: 'KDA',
+    unit: 'KDA',
+    format: (p) => p.kda.toFixed(2),
+    sub: (p) => `${p.kills}K / ${p.assists}A / ${p.deaths}D`,
+  },
+  wins: {
+    key: 'wins',
+    label: 'Wins',
+    unit: 'Wins',
+    format: (p) => String(p.wins),
+    sub: (p) => `${p.winPct.toFixed(1)}% · ${p.rounds} partidas`,
+  },
+  avgDamage: {
+    key: 'avgDamage',
+    label: 'Daño',
+    unit: 'Daño',
+    format: (p) => p.avgDamage.toFixed(1),
+    sub: (p) => `${p.kills} kills · ${p.rounds} partidas`,
+  },
+  rp: {
+    key: 'rp',
+    label: 'RP',
+    unit: 'RP',
+    format: (p) => p.rp.toLocaleString('es-MX'),
+    sub: (p) => `${p.rank} · ${p.kda.toFixed(2)} KDA`,
+  },
+};
 
-  if (kdaEl) {
-    const byKda = players
-      .slice()
-      .sort((a, b) => b.kda - a.kda || b.avgDamage - a.avgDamage || b.rp - a.rp);
-    const maxKda = Math.max(0.1, ...byKda.map((p) => p.kda));
+/**
+ * Sección 2: Podio animado Top 3 + lista #4–#7 según pestaña (KDA / Wins / Daño / RP).
+ */
+export function renderRankings(players, metricKey = 'kda') {
+  const podiumEl = document.getElementById('podium-stage');
+  const restEl = document.getElementById('podium-rest-list');
+  if (!podiumEl || !restEl) return;
 
-    kdaEl.innerHTML = byKda
-      .map((p, idx) => {
-        const pos = idx + 1;
-        const pct = Math.max(3, (p.kda / maxKda) * 100);
-        const podiumClass = pos <= 3 ? `is-podium-${pos}` : '';
-        return `
-          <li class="rank-row ${podiumClass}">
-            <span class="rank-pos" aria-label="Posición ${pos}">${pos}</span>
-            ${renderAvatarHtml(p.gamertag, { size: 'sm', tier: p.rankTier })}
-            <div class="rank-info">
-              <div class="rank-names">
-                <strong>${escapeHtml(p.nickname)}</strong>
-                <span class="rank-gamertag">${escapeHtml(p.gamertag)}</span>
-              </div>
-              <div class="rank-bar-track" aria-hidden="true">
-                <span class="rank-bar-fill" style="inline-size: ${pct.toFixed(1)}%;"></span>
-              </div>
-              <span class="rank-meta">${p.kills}K / ${p.assists}A / ${p.deaths}D${p.kdaCalculated ? ' · calc.' : ''}</span>
-            </div>
-            <div class="rank-score">
-              <strong>${p.kda.toFixed(2)}</strong>
-              <span>KDA</span>
-            </div>
-          </li>
-        `;
-      })
-      .join('');
-  }
+  const metric = PODIUM_METRICS[metricKey] || PODIUM_METRICS.kda;
+  const sorted = players
+    .slice()
+    .sort((a, b) => (Number(b[metric.key]) || 0) - (Number(a[metric.key]) || 0) || b.rp - a.rp);
 
-  if (winsEl) {
-    const byWins = players
-      .slice()
-      .sort((a, b) => b.wins - a.wins || b.winPct - a.winPct || b.rp - a.rp);
-    const maxWins = Math.max(1, ...byWins.map((p) => p.wins));
+  const top3 = sorted.slice(0, 3);
+  const slots = [
+    { pos: 2, player: top3[1], cls: 'podium-slot--2', medal: '🥈' },
+    { pos: 1, player: top3[0], cls: 'podium-slot--1', medal: '🥇' },
+    { pos: 3, player: top3[2], cls: 'podium-slot--3', medal: '🥉' },
+  ].filter((s) => Boolean(s.player));
 
-    winsEl.innerHTML = byWins
-      .map((p, idx) => {
-        const pos = idx + 1;
-        const pct = p.wins > 0 ? Math.max(4, (p.wins / maxWins) * 100) : 2;
-        const podiumClass = pos <= 3 ? `is-podium-${pos}` : '';
-        return `
-          <li class="rank-row ${podiumClass}">
-            <span class="rank-pos" aria-label="Posición ${pos}">${pos}</span>
-            ${renderAvatarHtml(p.gamertag, { size: 'sm', tier: p.rankTier })}
-            <div class="rank-info">
-              <div class="rank-names">
-                <strong>${escapeHtml(p.nickname)}</strong>
-                <span class="rank-gamertag">${escapeHtml(p.gamertag)}</span>
-              </div>
-              <div class="rank-bar-track rank-bar-track--gold" aria-hidden="true">
-                <span class="rank-bar-fill" style="inline-size: ${pct.toFixed(1)}%;"></span>
-              </div>
-              <span class="rank-meta">${p.winPct.toFixed(1)}% Win Rate · ${p.rounds} partidas</span>
+  podiumEl.innerHTML = slots
+    .map(({ pos, player, cls, medal }) => {
+      const meta = TIER_META[player.rankTier] || TIER_META.Silver;
+      return `
+        <article class="podium-slot ${cls}" style="--tier-color: ${meta.color};">
+          <div class="podium-card">
+            <span class="podium-medal" aria-hidden="true">${medal}</span>
+            <span class="podium-pos-label">#${pos}</span>
+            ${renderAvatarHtml(player.gamertag, { size: pos === 1 ? 'lg' : 'md', tier: player.rankTier })}
+            <h3 class="podium-name">${escapeHtml(player.nickname)}</h3>
+            <span class="podium-tag">${escapeHtml(player.gamertag)}</span>
+            <strong class="podium-value">${escapeHtml(metric.format(player))}</strong>
+            <span class="podium-unit">${escapeHtml(metric.unit)}</span>
+            <span class="podium-sub">${escapeHtml(metric.sub(player))}</span>
+          </div>
+          <div class="podium-pedestal" aria-hidden="true"><span>${pos}</span></div>
+        </article>
+      `;
+    })
+    .join('');
+
+  podiumEl.classList.remove('is-animated');
+  void podiumEl.offsetWidth;
+  podiumEl.classList.add('is-animated');
+
+  const rest = sorted.slice(3);
+  const maxVal = Math.max(0.1, Number(sorted[0]?.[metric.key]) || 0.1);
+
+  restEl.innerHTML = rest
+    .map((p, idx) => {
+      const pos = idx + 4;
+      const pct = Math.max(4, ((Number(p[metric.key]) || 0) / maxVal) * 100);
+      return `
+        <li class="rank-row">
+          <span class="rank-pos" aria-label="Posición ${pos}">${pos}</span>
+          ${renderAvatarHtml(p.gamertag, { size: 'sm', tier: p.rankTier })}
+          <div class="rank-info">
+            <div class="rank-names">
+              <strong>${escapeHtml(p.nickname)}</strong>
+              <span class="rank-gamertag">${escapeHtml(p.gamertag)}</span>
             </div>
-            <div class="rank-score">
-              <strong>${p.wins}</strong>
-              <span>Wins</span>
+            <div class="rank-bar-track ${metric.key === 'wins' || metric.key === 'rp' ? 'rank-bar-track--gold' : ''}" aria-hidden="true">
+              <span class="rank-bar-fill" style="inline-size: ${pct.toFixed(1)}%;"></span>
             </div>
-          </li>
-        `;
-      })
-      .join('');
-  }
+            <span class="rank-meta">${escapeHtml(metric.sub(p))}</span>
+          </div>
+          <div class="rank-score">
+            <strong>${escapeHtml(metric.format(p))}</strong>
+            <span>${escapeHtml(metric.unit)}</span>
+          </div>
+        </li>
+      `;
+    })
+    .join('');
 }
 
 /**
- * Sección 3: Panel de Ranked Tier actual agrupado por división.
+ * Sección 3: Panel de Ranked Tier actual con cartas coleccionables flip al tocar.
  */
-export function renderTierPanel(players) {
+export function renderTierPanel(players, evolutionRows = []) {
   const grid = document.getElementById('tier-grid');
   if (!grid) return;
 
+  const evoByTag = new Map((evolutionRows || []).map((e) => [e.gamertag.toLowerCase(), e]));
   const groups = groupByTier(players);
 
   grid.innerHTML = groups
     .map(({ tier, meta, players: tierPlayers }) => {
-      const membersHtml =
+      const cardsHtml =
         tierPlayers.length > 0
           ? tierPlayers
-              .map(
-                (p) => `
-                <li class="tier-member">
-                  ${renderAvatarHtml(p.gamertag, { size: 'md', tier: p.rankTier })}
-                  <div class="tier-member-info">
-                    <strong>${escapeHtml(p.nickname)}</strong>
-                    <span class="tier-member-tag">${escapeHtml(p.gamertag)}</span>
+              .map((p) => {
+                const evo = evoByTag.get(p.gamertag.toLowerCase());
+                const weeklyBadge =
+                  evo && evo.hasComparison
+                    ? `<span class="card-back-delta">${formatSignedInt(evo.deltaRp)} RP · ${formatSignedFixed(evo.deltaKda, 2)} KDA</span>`
+                    : '';
+                return `
+                  <div class="collectible-card" style="--tier-color: ${meta.color}; --tier-accent: ${meta.accent};" data-card-gamertag="${escapeHtml(p.gamertag)}">
+                    <div class="collectible-card-inner">
+                      <button
+                        type="button"
+                        class="collectible-face collectible-front"
+                        data-flip-card
+                        aria-pressed="false"
+                        aria-label="Voltear carta de ${escapeHtml(p.nickname)}"
+                      >
+                        <div class="card-top-row">
+                          <span class="tier-sub-badge">${escapeHtml(p.rank)}</span>
+                          <span class="tier-rp">${p.rp.toLocaleString('es-MX')} RP</span>
+                        </div>
+                        <div class="card-avatar-wrap">
+                          ${renderAvatarHtml(p.gamertag, { size: 'lg', tier: p.rankTier })}
+                        </div>
+                        <div class="card-identity">
+                          <strong>${escapeHtml(p.nickname)}</strong>
+                          <span>${escapeHtml(p.gamertag)}</span>
+                        </div>
+                        <div class="card-mini-stats">
+                          <div><b>${p.kda.toFixed(2)}</b><span>KDA</span></div>
+                          <div><b>${p.wins}</b><span>Wins</span></div>
+                          <div><b>${p.avgDamage.toFixed(0)}</b><span>Daño</span></div>
+                        </div>
+                        <span class="card-flip-hint">Toca para voltear ↻</span>
+                      </button>
+
+                      <div class="collectible-face collectible-back" aria-hidden="true">
+                        <div class="card-top-row">
+                          <strong>${escapeHtml(p.nickname)}</strong>
+                          <span class="tier-sub-badge">${escapeHtml(p.rank)}</span>
+                        </div>
+                        <dl class="card-back-grid">
+                          <div><dt>Partidas</dt><dd>${p.rounds}</dd></div>
+                          <div><dt>Win %</dt><dd>${p.winPct.toFixed(1)}%</dd></div>
+                          <div><dt>Kills</dt><dd>${p.kills}</dd></div>
+                          <div><dt>Deaths</dt><dd>${p.deaths}</dd></div>
+                          <div><dt>Assists</dt><dd>${p.assists}</dd></div>
+                          <div><dt>Daño</dt><dd>${p.avgDamage.toFixed(1)}</dd></div>
+                        </dl>
+                        ${weeklyBadge}
+                        <div class="card-back-actions">
+                          <button type="button" class="btn btn--primary btn--share" data-share-player="${escapeHtml(p.gamertag)}">
+                            <span aria-hidden="true">📲</span>
+                            <span>Compartir</span>
+                          </button>
+                          <button type="button" class="btn btn--ghost" data-flip-card>Volver ↺</button>
+                        </div>
+                      </div>
+                    </div>
                   </div>
-                  <div class="tier-member-rank">
-                    <span class="tier-sub-badge" style="--tier-color: ${meta.color};">${escapeHtml(p.rank)}</span>
-                    <span class="tier-rp">${p.rp.toLocaleString('es-MX')} RP</span>
-                  </div>
-                </li>
-              `
-              )
+                `;
+              })
               .join('')
-          : `<li class="tier-empty">Sin jugadores en ${escapeHtml(meta.label)} actualmente</li>`;
+          : `<p class="tier-empty">Sin jugadores en ${escapeHtml(meta.label)} actualmente</p>`;
 
       return `
         <article class="tier-card tier-card--${tier.toLowerCase()}" style="--tier-color: ${meta.color}; --tier-accent: ${meta.accent};">
@@ -272,13 +368,107 @@ export function renderTierPanel(players) {
               </div>
             </div>
           </header>
-          <ul class="tier-member-list">
-            ${membersHtml}
-          </ul>
+          <div class="collectible-grid">
+            ${cardsHtml}
+          </div>
         </article>
       `;
     })
     .join('');
+}
+
+/**
+ * Sección Duelo 1 vs 1: selectores y barras enfrentadas de stats reales.
+ */
+export function renderDuelControls(players, tagA, tagB) {
+  const selectA = document.getElementById('duel-player-a');
+  const selectB = document.getElementById('duel-player-b');
+  if (!selectA || !selectB) return;
+
+  const sorted = players.slice().sort((a, b) => b.rp - a.rp);
+  const buildOpts = (selected) =>
+    sorted
+      .map(
+        (p) =>
+          `<option value="${escapeHtml(p.gamertag)}" ${p.gamertag.toLowerCase() === String(selected || '').toLowerCase() ? 'selected' : ''}>${escapeHtml(p.nickname)} (${escapeHtml(p.rank)})</option>`
+      )
+      .join('');
+
+  selectA.innerHTML = buildOpts(tagA);
+  selectB.innerHTML = buildOpts(tagB);
+}
+
+export function renderDuelComparison(players, tagA, tagB) {
+  const arena = document.getElementById('duel-arena');
+  if (!arena || players.length < 2) return;
+
+  const find = (tag) => players.find((p) => p.gamertag.toLowerCase() === String(tag || '').toLowerCase());
+  const a = find(tagA) || players[0];
+  const b = find(tagB) || players[1] || players[0];
+
+  const stats = [
+    { label: 'RP', va: a.rp, vb: b.rp, fmt: (v) => v.toLocaleString('es-MX') },
+    { label: 'KDA', va: a.kda, vb: b.kda, fmt: (v) => v.toFixed(2) },
+    { label: 'Daño prom.', va: a.avgDamage, vb: b.avgDamage, fmt: (v) => v.toFixed(1) },
+    { label: 'Wins', va: a.wins, vb: b.wins, fmt: (v) => String(v) },
+    { label: 'Win %', va: a.winPct, vb: b.winPct, fmt: (v) => `${v.toFixed(1)}%` },
+    { label: 'Kills', va: a.kills, vb: b.kills, fmt: (v) => String(v) },
+    { label: 'Assists', va: a.assists, vb: b.assists, fmt: (v) => String(v) },
+  ];
+
+  let scoreA = 0;
+  let scoreB = 0;
+  stats.forEach((s) => {
+    if (s.va > s.vb) scoreA++;
+    else if (s.vb > s.va) scoreB++;
+  });
+
+  const metaA = TIER_META[a.rankTier] || TIER_META.Silver;
+  const metaB = TIER_META[b.rankTier] || TIER_META.Silver;
+
+  const rowsHtml = stats
+    .map((s) => {
+      const max = Math.max(0.01, s.va, s.vb);
+      const pctA = Math.max(s.va > 0 ? 6 : 0, (s.va / max) * 100);
+      const pctB = Math.max(s.vb > 0 ? 6 : 0, (s.vb / max) * 100);
+      const winA = s.va > s.vb;
+      const winB = s.vb > s.va;
+      return `
+        <div class="duel-stat-row">
+          <div class="duel-side duel-side--a ${winA ? 'is-winner' : ''}">
+            <span class="duel-val">${winA ? '<span aria-hidden="true">★</span> ' : ''}${escapeHtml(s.fmt(s.va))}</span>
+            <div class="duel-track"><span style="inline-size: ${pctA.toFixed(1)}%;"></span></div>
+          </div>
+          <span class="duel-stat-label">${escapeHtml(s.label)}</span>
+          <div class="duel-side duel-side--b ${winB ? 'is-winner' : ''}">
+            <div class="duel-track"><span style="inline-size: ${pctB.toFixed(1)}%;"></span></div>
+            <span class="duel-val">${escapeHtml(s.fmt(s.vb))}${winB ? ' <span aria-hidden="true">★</span>' : ''}</span>
+          </div>
+        </div>
+      `;
+    })
+    .join('');
+
+  arena.innerHTML = `
+    <div class="duel-header">
+      <div class="duel-fighter">
+        ${renderAvatarHtml(a.gamertag, { size: 'lg', tier: a.rankTier })}
+        <strong>${escapeHtml(a.nickname)}</strong>
+        <span class="accordion-tier-pill" style="--tier-color: ${metaA.color};">${escapeHtml(a.rank)}</span>
+      </div>
+      <div class="duel-scoreboard" aria-label="Marcador ${scoreA} contra ${scoreB}">
+        <span class="duel-score ${scoreA > scoreB ? 'is-leading' : ''}">${scoreA}</span>
+        <span class="duel-vs-badge">VS</span>
+        <span class="duel-score ${scoreB > scoreA ? 'is-leading' : ''}">${scoreB}</span>
+      </div>
+      <div class="duel-fighter">
+        ${renderAvatarHtml(b.gamertag, { size: 'lg', tier: b.rankTier })}
+        <strong>${escapeHtml(b.nickname)}</strong>
+        <span class="accordion-tier-pill" style="--tier-color: ${metaB.color};">${escapeHtml(b.rank)}</span>
+      </div>
+    </div>
+    <div class="duel-bars">${rowsHtml}</div>
+  `;
 }
 
 /**
@@ -511,6 +701,10 @@ export function renderMobileStatsCards(players, sortKey = 'rp', sortDir = 'desc'
               <div><dt>Deaths</dt><dd>${p.deaths}</dd></div>
               <div><dt>Assists</dt><dd>${p.assists}</dd></div>
             </dl>
+            <button type="button" class="btn btn--secondary btn--share accordion-share-btn" data-share-player="${escapeHtml(p.gamertag)}">
+              <span aria-hidden="true">📲</span>
+              <span>Compartir tarjeta en WhatsApp</span>
+            </button>
           </div>
         </details>
       `;

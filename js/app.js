@@ -4,16 +4,21 @@
 
 import { initAtmosphere } from './atmosphere.js';
 import { initGroupPhoto, renderCalibrationModalBody } from './avatars.js';
+import { launchConfetti, renderChickenDinnerBanner } from './celebration.js';
 import { renderDeltaChart, renderProgressChart } from './charts.js';
 import { CLAN_CONFIG, getActiveEndpointUrl } from './config.js';
 import {
+  computeAirdropAwards,
   computeWeeklyEvolution,
   computeWeeklyHighlights,
   fetchClanData,
+  getWeeklyWinGainers,
   normalizePayload,
 } from './data.js';
 import { FALLBACK_DATA } from './fallback-data.js';
 import {
+  renderDuelComparison,
+  renderDuelControls,
   renderEvolutionControls,
   renderEvolutionTable,
   renderFullStatsTable,
@@ -24,6 +29,15 @@ import {
   renderRankings,
   renderTierPanel,
 } from './render.js';
+import { sharePlayerCard } from './share-card.js';
+import {
+  isSoundEnabled,
+  playAirdropOpen,
+  playChickenDinner,
+  playFlip,
+  playTap,
+  toggleSound,
+} from './sound.js';
 
 const ADMIN_STORAGE_KEY = 'mancosquad_admin';
 
@@ -31,10 +45,14 @@ const state = {
   data: normalizePayload(FALLBACK_DATA, { isDemoFallback: true }),
   fromDate: '',
   toDate: '',
+  podiumMetric: 'kda',
   chartMetric: 'rp',
   hiddenPlayers: new Set(),
   mobileSortKey: 'rp',
   mobileSortDir: 'desc',
+  duelA: 'aaronjdmx',
+  duelB: 'BubuSavage24',
+  airdropOpened: false,
   isLoading: false,
   isAdmin: false,
 };
@@ -51,6 +69,17 @@ function selectDefaultSnapshots(snapshots) {
   state.fromDate = snapshots.length >= 2 ? snapshots[snapshots.length - 2] : snapshots[0];
 }
 
+function syncDuelDefaults(players) {
+  if (!players || players.length < 2) return;
+  const hasA = players.some((p) => p.gamertag.toLowerCase() === String(state.duelA).toLowerCase());
+  const hasB = players.some((p) => p.gamertag.toLowerCase() === String(state.duelB).toLowerCase());
+  if (!hasA) state.duelA = players[0].gamertag;
+  if (!hasB || state.duelB.toLowerCase() === state.duelA.toLowerCase()) {
+    const other = players.find((p) => p.gamertag.toLowerCase() !== state.duelA.toLowerCase());
+    state.duelB = other ? other.gamertag : players[1].gamertag;
+  }
+}
+
 function renderAll() {
   const { data } = state;
   const evolutionRows = computeWeeklyEvolution(
@@ -59,18 +88,35 @@ function renderAll() {
     state.toDate,
     data.resumenActual
   );
-  const highlights = computeWeeklyHighlights(data.resumenActual, evolutionRows);
+  const awards = computeAirdropAwards(data.resumenActual, evolutionRows);
+  const winGainers = getWeeklyWinGainers(evolutionRows);
+  syncDuelDefaults(data.resumenActual);
 
   renderHeroMeta(data);
-  renderRankings(data.resumenActual);
-  renderTierPanel(data.resumenActual);
+  renderChickenDinnerBanner(winGainers, {
+    snapshotKey: `${state.fromDate}_${state.toDate}`,
+    onCelebrate: () => playChickenDinner(),
+  });
+  renderRankings(data.resumenActual, state.podiumMetric);
+  renderTierPanel(data.resumenActual, evolutionRows);
+  renderDuelControls(data.resumenActual, state.duelA, state.duelB);
+  renderDuelComparison(data.resumenActual, state.duelA, state.duelB);
   renderFullStatsTable(data.resumenActual);
   renderMobileStatsCards(data.resumenActual, state.mobileSortKey, state.mobileSortDir);
   renderEvolutionControls(data.snapshots, state.fromDate, state.toDate);
   renderEvolutionTable(evolutionRows);
   renderMobileEvoCards(evolutionRows);
-  renderHighlights(highlights);
+  renderHighlights(awards);
   renderCharts(evolutionRows);
+  syncAirdropState();
+}
+
+function syncAirdropState() {
+  const stage = document.getElementById('airdrop-crate-stage');
+  const revealed = document.getElementById('airdrop-revealed');
+  if (!stage || !revealed) return;
+  stage.hidden = state.airdropOpened;
+  revealed.hidden = !state.airdropOpened;
 }
 
 function renderCharts(evolutionRows) {
@@ -303,19 +349,20 @@ function openAvatarDialog() {
   if (!dialog || !body) return;
   renderCalibrationModalBody(body, () => {
     // Re-render ligero al mover los sliders
-    renderRankings(state.data.resumenActual);
-    renderTierPanel(state.data.resumenActual);
-    renderFullStatsTable(state.data.resumenActual);
-    renderMobileStatsCards(state.data.resumenActual, state.mobileSortKey, state.mobileSortDir);
     const evo = computeWeeklyEvolution(
       state.data.historialSemanal,
       state.fromDate,
       state.toDate,
       state.data.resumenActual
     );
+    renderRankings(state.data.resumenActual, state.podiumMetric);
+    renderTierPanel(state.data.resumenActual, evo);
+    renderDuelComparison(state.data.resumenActual, state.duelA, state.duelB);
+    renderFullStatsTable(state.data.resumenActual);
+    renderMobileStatsCards(state.data.resumenActual, state.mobileSortKey, state.mobileSortDir);
     renderEvolutionTable(evo);
     renderMobileEvoCards(evo);
-    renderHighlights(computeWeeklyHighlights(state.data.resumenActual, evo));
+    renderHighlights(computeAirdropAwards(state.data.resumenActual, evo));
   });
   dialog.showModal();
 }
@@ -401,9 +448,14 @@ function setupControls() {
       state.data.resumenActual
     );
     renderEvolutionControls(state.data.snapshots, state.fromDate, state.toDate);
+    renderChickenDinnerBanner(getWeeklyWinGainers(evo), {
+      snapshotKey: `${state.fromDate}_${state.toDate}`,
+      onCelebrate: () => playChickenDinner(),
+    });
     renderEvolutionTable(evo);
     renderMobileEvoCards(evo);
-    renderHighlights(computeWeeklyHighlights(state.data.resumenActual, evo));
+    renderHighlights(computeAirdropAwards(state.data.resumenActual, evo));
+    renderTierPanel(state.data.resumenActual, evo);
     renderCharts(evo);
   });
 
@@ -416,9 +468,14 @@ function setupControls() {
       state.data.resumenActual
     );
     renderEvolutionControls(state.data.snapshots, state.fromDate, state.toDate);
+    renderChickenDinnerBanner(getWeeklyWinGainers(evo), {
+      snapshotKey: `${state.fromDate}_${state.toDate}`,
+      onCelebrate: () => playChickenDinner(),
+    });
     renderEvolutionTable(evo);
     renderMobileEvoCards(evo);
-    renderHighlights(computeWeeklyHighlights(state.data.resumenActual, evo));
+    renderHighlights(computeAirdropAwards(state.data.resumenActual, evo));
+    renderTierPanel(state.data.resumenActual, evo);
     renderCharts(evo);
   });
 
@@ -589,6 +646,142 @@ function setupActiveNavObserver() {
   sections.forEach((sec) => observer.observe(sec));
 }
 
+function setupInteractiveFeatures() {
+  // 1. Botón de sonido opcional (apagado por defecto)
+  const soundBtn = document.getElementById('sound-toggle-btn');
+  const syncSoundUi = () => {
+    if (!soundBtn) return;
+    const on = isSoundEnabled();
+    soundBtn.setAttribute('aria-pressed', String(on));
+    soundBtn.setAttribute('aria-label', on ? 'Silenciar sonidos opcionales' : 'Activar sonidos opcionales');
+    const icon = soundBtn.querySelector('.sound-icon');
+    const label = soundBtn.querySelector('.sound-label');
+    if (icon) icon.textContent = on ? '🔊' : '🔇';
+    if (label) label.textContent = on ? 'Activo' : 'Sonido';
+  };
+  soundBtn?.addEventListener('click', () => {
+    toggleSound();
+    syncSoundUi();
+  });
+  syncSoundUi();
+
+  // 2. Pestañas del Podio Top 3 (KDA / Wins / Daño / RP)
+  document.querySelectorAll('[data-podium-metric]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const metric = btn.dataset.podiumMetric;
+      if (!metric) return;
+      state.podiumMetric = metric;
+      document.querySelectorAll('[data-podium-metric]').forEach((b) => {
+        const active = b.dataset.podiumMetric === metric;
+        b.classList.toggle('is-active', active);
+        b.setAttribute('aria-selected', String(active));
+      });
+      playTap();
+      renderRankings(state.data.resumenActual, state.podiumMetric);
+    });
+  });
+
+  // 3. Delegación para voltear cartas coleccionables y compartir en WhatsApp
+  document.addEventListener('click', async (event) => {
+    const shareBtn = event.target.closest('[data-share-player]');
+    if (shareBtn) {
+      event.stopPropagation();
+      const tag = shareBtn.dataset.sharePlayer;
+      const player = state.data.resumenActual.find(
+        (p) => p.gamertag.toLowerCase() === String(tag || '').toLowerCase()
+      );
+      if (!player) return;
+      const evo = computeWeeklyEvolution(
+        state.data.historialSemanal,
+        state.fromDate,
+        state.toDate,
+        state.data.resumenActual
+      ).find((e) => e.gamertag.toLowerCase() === player.gamertag.toLowerCase());
+
+      playTap();
+      shareBtn.disabled = true;
+      try {
+        const res = await sharePlayerCard(player, evo, {
+          seasonLabel: state.data.seasonLabel,
+          lastUpdated: state.data.lastUpdated,
+        });
+        if (res.mode === 'download') {
+          showToast(`Tarjeta guardada (${res.filename}). ¡Compártela en WhatsApp!`, 'success');
+        } else if (res.mode === 'share') {
+          showToast('¡Tarjeta lista para compartir!', 'success');
+        }
+      } catch (err) {
+        showToast(err?.message || 'No se pudo generar la tarjeta.', 'error');
+      } finally {
+        shareBtn.disabled = false;
+      }
+      return;
+    }
+
+    const flipBtn = event.target.closest('[data-flip-card]');
+    if (flipBtn) {
+      const card = flipBtn.closest('.collectible-card');
+      if (!card) return;
+      const flipped = card.classList.toggle('is-flipped');
+      const front = card.querySelector('.collectible-front');
+      const back = card.querySelector('.collectible-back');
+      front?.setAttribute('aria-pressed', String(flipped));
+      front?.setAttribute('aria-hidden', String(flipped));
+      back?.setAttribute('aria-hidden', String(!flipped));
+      playFlip();
+    }
+  });
+
+  // 4. Duelo 1 vs 1
+  document.getElementById('duel-player-a')?.addEventListener('change', (e) => {
+    state.duelA = e.target.value;
+    playTap();
+    renderDuelComparison(state.data.resumenActual, state.duelA, state.duelB);
+  });
+
+  document.getElementById('duel-player-b')?.addEventListener('change', (e) => {
+    state.duelB = e.target.value;
+    playTap();
+    renderDuelComparison(state.data.resumenActual, state.duelA, state.duelB);
+  });
+
+  document.getElementById('duel-swap-btn')?.addEventListener('click', () => {
+    const tmp = state.duelA;
+    state.duelA = state.duelB;
+    state.duelB = tmp;
+    playTap();
+    renderDuelControls(state.data.resumenActual, state.duelA, state.duelB);
+    renderDuelComparison(state.data.resumenActual, state.duelA, state.duelB);
+  });
+
+  document.getElementById('duel-random-btn')?.addEventListener('click', () => {
+    const pool = state.data.resumenActual;
+    if (pool.length < 2) return;
+    const idxA = Math.floor(Math.random() * pool.length);
+    let idxB = Math.floor(Math.random() * pool.length);
+    if (idxB === idxA) idxB = (idxA + 1) % pool.length;
+    state.duelA = pool[idxA].gamertag;
+    state.duelB = pool[idxB].gamertag;
+    playTap();
+    renderDuelControls(pool, state.duelA, state.duelB);
+    renderDuelComparison(pool, state.duelA, state.duelB);
+  });
+
+  // 5. Airdrop semanal interactivo
+  document.getElementById('airdrop-open-btn')?.addEventListener('click', () => {
+    state.airdropOpened = true;
+    playAirdropOpen();
+    syncAirdropState();
+    launchConfetti({ durationMs: 2200 });
+  });
+
+  document.getElementById('airdrop-reset-btn')?.addEventListener('click', () => {
+    state.airdropOpened = false;
+    playTap();
+    syncAirdropState();
+  });
+}
+
 async function init() {
   selectDefaultSnapshots(state.data.snapshots);
   initAtmosphere();
@@ -596,6 +789,7 @@ async function init() {
   setupSortableTable();
   setupMobileSortControls();
   setupControls();
+  setupInteractiveFeatures();
   setupActiveNavObserver();
   await initGroupPhoto();
   renderAll();
