@@ -1927,7 +1927,7 @@ th[aria-sort='descending'] .sort-icon::before {
 
 .highlights-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
   grid-template-rows: auto auto auto auto;
   gap: 1rem;
 }
@@ -3237,6 +3237,10 @@ th[aria-sort='descending'] .sort-icon::before {
   display: flex;
   justify-content: center;
   margin-block-start: 1rem;
+}
+
+.highlight-card--winpct {
+  border-color: color-mix(in oklab, var(--gold) 58%, var(--border-subtle));
 }
 
 .highlight-card--sniper {
