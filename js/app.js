@@ -2,6 +2,7 @@
  * Orquestador principal de MANCOSQUAD PUBG Xbox Ranked Web.
  */
 
+import { initAtmosphere } from './atmosphere.js';
 import { initGroupPhoto, renderCalibrationModalBody } from './avatars.js';
 import { renderDeltaChart, renderProgressChart } from './charts.js';
 import { CLAN_CONFIG, getActiveEndpointUrl } from './config.js';
@@ -590,6 +591,7 @@ function setupActiveNavObserver() {
 
 async function init() {
   selectDefaultSnapshots(state.data.snapshots);
+  initAtmosphere();
   initAdminMode();
   setupSortableTable();
   setupMobileSortControls();

@@ -84,16 +84,345 @@ body {
   overflow-x: clip;
 }
 
-/* Textura sutil de anillos de Zona Azul */
-.blue-zone-bg {
+/* ==========================================================================
+   Fase 2: Mapa táctico, Zona Azul al hacer scroll y Portada PUBG original
+   ========================================================================== */
+
+.pubg-backdrop {
   position: fixed;
   inset: 0;
-  pointer-events: none;
   z-index: -1;
+  pointer-events: none;
+  overflow: clip;
+  --bz-scroll-progress: 0;
+}
+
+.map-grid-layer {
+  position: absolute;
+  inset: 0;
+  opacity: 0.55;
+  background-image:
+    linear-gradient(to right, color-mix(in oklab, var(--blue-zone) 7%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in oklab, var(--blue-zone) 7%, transparent) 1px, transparent 1px);
+  background-size: 96px 96px;
+}
+
+.map-topo-svg {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  color: color-mix(in oklab, var(--blue-zone) 12%, var(--border-strong));
+  opacity: 0.45;
+}
+
+.map-coords {
+  position: absolute;
+  inset-inline: 1rem;
+  inset-block-start: 4.5rem;
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.16em;
+  color: color-mix(in oklab, var(--text-muted) 32%, transparent);
+}
+
+.blue-zone-stage {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.safe-zone-ring {
+  position: absolute;
+  inline-size: min(62vmin, 420px);
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  border: 1.5px dashed color-mix(in oklab, #e2e8f0 18%, transparent);
+  opacity: 0.65;
+}
+
+.blue-zone-ring {
+  position: absolute;
+  inline-size: min(120vmin, 980px);
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  border: 2px solid color-mix(in oklab, var(--blue-zone) 55%, transparent);
+  box-shadow:
+    inset 0 0 60px color-mix(in oklab, var(--blue-zone-deep) 14%, transparent),
+    0 0 42px color-mix(in oklab, var(--blue-zone) 22%, transparent);
+  transform: scale(calc(1.32 - (var(--bz-scroll-progress) * 0.9)));
+  opacity: calc(0.42 + (var(--bz-scroll-progress) * 0.3));
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    @keyframes shrink-blue-zone {
+      from {
+        transform: scale(1.32);
+        opacity: 0.38;
+      }
+      to {
+        transform: scale(0.42);
+        opacity: 0.72;
+      }
+    }
+
+    .blue-zone-ring {
+      animation: shrink-blue-zone linear both;
+      animation-timeline: scroll(root block);
+    }
+  }
+}
+
+/* Escena de portada PUBG */
+.hero-scene {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: clip;
+}
+
+.hero-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
   background:
-    radial-gradient(circle 480px at 92% 18%, transparent 98.4%, color-mix(in oklab, var(--blue-zone) 13%, transparent) 99%, transparent 100%),
-    radial-gradient(circle 760px at 92% 18%, transparent 99%, color-mix(in oklab, var(--blue-zone) 8%, transparent) 99.4%, transparent 100%),
-    radial-gradient(circle 620px at 6% 78%, transparent 98.8%, color-mix(in oklab, var(--gold) 7%, transparent) 99.4%, transparent 100%);
+    linear-gradient(90deg, color-mix(in oklab, var(--bg-void) 86%, transparent) 0%, color-mix(in oklab, var(--bg-void) 58%, transparent) 46%, color-mix(in oklab, var(--bg-void) 18%, transparent) 100%),
+    linear-gradient(180deg, color-mix(in oklab, var(--bg-void) 40%, transparent) 0%, transparent 45%, color-mix(in oklab, var(--bg-void) 76%, transparent) 100%);
+}
+
+.hero-plane {
+  position: absolute;
+  inset-block-start: 10%;
+  inset-inline-start: 60%;
+  z-index: 1;
+  opacity: 0.78;
+  transform: translate3d(0, 0, 0);
+}
+
+.hero-airdrop {
+  position: absolute;
+  z-index: 1;
+  transform-origin: 50% 8%;
+}
+
+.hero-airdrop--1 {
+  inset-block-start: 14%;
+  inset-inline-end: 10%;
+  opacity: 0.82;
+}
+
+.hero-airdrop--2 {
+  inset-block-start: 22%;
+  inset-inline-end: 24%;
+  opacity: 0.56;
+}
+
+.hero-smoke {
+  position: absolute;
+  inset-block-end: 8%;
+  inset-inline-end: 9%;
+  inline-size: 130px;
+  block-size: 160px;
+  z-index: 2;
+}
+
+.smoke-flare {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: 50%;
+  inline-size: 28px;
+  block-size: 10px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, #fb7185 0%, #dc2626 55%, transparent 78%);
+  opacity: 0.72;
+}
+
+.smoke-puff {
+  position: absolute;
+  inset-block-end: 4px;
+  inset-inline-start: 50%;
+  inline-size: 46px;
+  block-size: 46px;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in oklab, #ef4444 48%, transparent) 0%, color-mix(in oklab, #991b1b 24%, transparent) 52%, transparent 76%);
+  filter: blur(8px);
+  transform: translate3d(-50%, 0, 0);
+  opacity: 0.45;
+}
+
+.smoke-puff--2 {
+  inline-size: 58px;
+  block-size: 58px;
+  transform: translate3d(-32%, -42px, 0) scale(1.25);
+  opacity: 0.28;
+}
+
+.smoke-puff--3 {
+  inline-size: 68px;
+  block-size: 68px;
+  transform: translate3d(-62%, -86px, 0) scale(1.45);
+  opacity: 0.16;
+}
+
+.hero-mountains {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  inline-size: 100%;
+  block-size: clamp(115px, 28%, 215px);
+  z-index: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes plane-fly {
+    0% {
+      transform: translate3d(-120vw, 12px, 0);
+      opacity: 0;
+    }
+    8% {
+      opacity: 0.85;
+    }
+    88% {
+      opacity: 0.85;
+    }
+    100% {
+      transform: translate3d(120vw, -16px, 0);
+      opacity: 0;
+    }
+  }
+
+  @keyframes airdrop-drop-1 {
+    0% {
+      transform: translate3d(-10px, -28px, 0) rotate(-4deg);
+      opacity: 0;
+    }
+    12% {
+      opacity: 0.84;
+    }
+    50% {
+      transform: translate3d(12px, 22px, 0) rotate(5deg);
+    }
+    88% {
+      opacity: 0.72;
+    }
+    100% {
+      transform: translate3d(-6px, 68px, 0) rotate(-4deg);
+      opacity: 0;
+    }
+  }
+
+  @keyframes airdrop-drop-2 {
+    0% {
+      transform: translate3d(8px, -22px, 0) rotate(4deg);
+      opacity: 0;
+    }
+    15% {
+      opacity: 0.56;
+    }
+    55% {
+      transform: translate3d(-10px, 24px, 0) rotate(-5deg);
+    }
+    86% {
+      opacity: 0.45;
+    }
+    100% {
+      transform: translate3d(6px, 58px, 0) rotate(3deg);
+      opacity: 0;
+    }
+  }
+
+  @keyframes smoke-rise {
+    0% {
+      transform: translate3d(-50%, 0, 0) scale(0.75);
+      opacity: 0;
+    }
+    25% {
+      opacity: 0.52;
+    }
+    100% {
+      transform: translate3d(-18%, -138px, 0) scale(2.15);
+      opacity: 0;
+    }
+  }
+
+  .hero-plane {
+    inset-inline-start: 0;
+    animation: plane-fly 22s linear infinite;
+  }
+
+  .hero-airdrop--1 {
+    animation: airdrop-drop-1 16s ease-in-out infinite;
+  }
+
+  .hero-airdrop--2 {
+    animation: airdrop-drop-2 22s ease-in-out -7s infinite;
+  }
+
+  .smoke-puff--1 {
+    animation: smoke-rise 6.5s ease-out infinite;
+  }
+
+  .smoke-puff--2 {
+    animation: smoke-rise 6.5s ease-out -2.2s infinite;
+  }
+
+  .smoke-puff--3 {
+    animation: smoke-rise 6.5s ease-out -4.4s infinite;
+  }
+}
+
+.is-paused,
+.is-paused * {
+  animation-play-state: paused !important;
+}
+
+@media (max-width: 680px) {
+  .map-grid-layer {
+    background-size: 64px 64px;
+    opacity: 0.42;
+  }
+
+  .hero-plane {
+    inset-block-start: 4%;
+  }
+
+  .hero-plane svg {
+    inline-size: 112px;
+    block-size: auto;
+  }
+
+  .hero-airdrop--1 {
+    inset-block-start: 6%;
+    inset-inline-end: 4%;
+    opacity: 0.62;
+  }
+
+  .hero-airdrop--1 svg {
+    inline-size: 46px;
+    block-size: auto;
+  }
+
+  .hero-airdrop--2 {
+    display: none;
+  }
+
+  .hero-smoke {
+    inset-block-end: 3%;
+    inset-inline-end: 2%;
+    opacity: 0.72;
+  }
+
+  .hero-scrim {
+    background:
+      linear-gradient(180deg, color-mix(in oklab, var(--bg-void) 58%, transparent) 0%, color-mix(in oklab, var(--bg-void) 66%, transparent) 55%, color-mix(in oklab, var(--bg-void) 88%, transparent) 100%);
+  }
 }
 
 /* Accesibilidad */
@@ -339,12 +668,16 @@ code {
    ========================================================================== */
 
 .hero {
+  position: relative;
+  overflow: clip;
   padding-block: 2.2rem 1.75rem;
   border-block-end: 1px solid color-mix(in oklab, var(--border-subtle) 65%, transparent);
   scroll-margin-block-start: 74px;
 }
 
 .hero-inner {
+  position: relative;
+  z-index: 2;
   display: grid;
   gap: 1.5rem;
 }
