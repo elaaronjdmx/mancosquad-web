@@ -50,7 +50,7 @@
 - Romper invariantes de v1:
   - Fórmula KDA oficial: `(Kills + Assists) / Deaths` (0 si `Deaths = 0`), con respaldo automático si la API envía `kda: 0`.
   - Respeto exacto al rango oficial devuelto por la API/hoja.
-  - Regla anti-falsos cambios de rango: si `Δ RP === 0 && Δ Partidas === 0`, no se marca transición de rango y se alinea con `Resumen Actual` cuando coinciden RP y partidas (caso `Carlosgtzmx`: Bronze 4 en Resumen Actual vs celda `Bronze 2` en fila `2026-12-21` del historial).
+  - Regla anti-falsos cambios de rango: si `Δ RP === 0 && Δ Partidas === 0` respecto al corte anterior del jugador, se conserva su rango previo (y si coincide en RP/partidas con `Resumen Actual`, prevalece este), evitando transiciones falsas como la fila `2026-12-21` de `Carlosgtzmx` (`Bronze 2` con `1,034 RP` / `6 partidas`).
   - Protección de `PUBG_API_KEY` (permanece privada en Apps Script).
 
 ---
@@ -137,6 +137,7 @@
 ### Navegación superior y barra inferior móvil
 - **Escritorio (`>= 900 px`):** barra superior sticky con logo `MANCOSQUAD`, 5 enlaces (`Inicio`, `Cartas`, `Duelo`, `Stats`, `Premios`), botón `Sonido` y botones admin ocultos (`Foto del clan`, `Conectar Sheet`).
 - **Celular (`< 900 px`):** barra inferior fija de **5 pestañas** (`Inicio`, `Cartas`, `Duelo`, `Stats`, `Premios`), iconos claros, `min-block-size: 56px`, `padding-bottom: max(0.5rem, env(safe-area-inset-bottom))`, `z-index` adecuado y `padding-bottom` extra en `<main>` y `<footer>` para que ningún contenido ni badge flotante (como *Powered by Netlify* si algún día se despliega ahí) tape controles interactivos.
+- **Footer limpio para visitantes *(decisión propuesta)*:** el enlace `Google Sheet maestro` (`/edit`) pasa a `data-admin-only` junto con `Configurar endpoint` y `Foto grupal`, para que los visitantes no vean enlaces internos de edición ni configuración.
 - Al cambiar de ruta: solo la vista activa está visible (`hidden` en las demás), scroll instantáneo a la parte superior y foco accesible en el encabezado de la nueva vista (sin robar scroll si es carga inicial).
 
 ---
@@ -156,12 +157,17 @@ Al iniciar `init()`:
    - Actualizar estado a `Conectado en vivo` y renderizar la vista activa.
 4. **Si el `fetch` falla:**
    - Si ya había caché real en memoria, conservarlo y mostrar toast discreto (`"Sin conexión con el servidor — mostrando último corte real"` + fecha).
-   - Solo si NO había caché real previo, cargar `FALLBACK_DATA` (actualizado con los datos reales de hoy `2026-12-27` y los 4 cortes reales `2026-12-16` a `2026-12-27`, manteniendo corregida la fila `2026-12-21` de `Carlosgtzmx` como `Bronze 4` en la normalización). Para visitantes mostrar únicamente un aviso neutral (`"Sin conexión — mostrando respaldo guardado el 2026-12-27"`), **sin** instrucciones técnicas de `doGet()` ni Apps Script (esas permanecen exclusivamente dentro del modal admin `?admin=1`).
+   - Solo si NO había caché real previo, cargar `FALLBACK_DATA` (copiado desde el snapshot real guardado en `/home/antigravity/backups/mancosquad-live-data-2026-12-27.json` — corte `2026-12-27 04:31` y los 4 cortes reales `2026-12-16` a `2026-12-27`). Para visitantes mostrar únicamente un aviso neutral dinámico (`"Sin conexión — mostrando respaldo guardado el <FALLBACK_DATA.lastUpdated>"`), **sin** instrucciones técnicas de `doGet()` ni Apps Script (esas permanecen exclusivamente dentro del modal admin `?admin=1`).
+
+### Regla general de normalización de rango cronológico (`js/data.js`)
+Para evitar falsas transiciones de rango como la fila `2026-12-21` de `Carlosgtzmx` (`Bronze 2` con `1,034 RP` y `6 partidas` cuando el `2026-12-16` tenía `Bronze 4` con exactamente los mismos `1,034 RP` y `6 partidas`, mientras hoy `Resumen Actual` está en `1,076 RP`):
+- En `normalizePayload`, al recorrer `historialSemanal` **en orden cronológico por jugador**, si una fila tiene `Δ RP === 0 && Δ Partidas === 0` respecto al corte anterior del mismo jugador, conserva el `rank` del corte anterior (si además coincide en RP y partidas con `resumenActual`, prevalece el rango de `resumenActual`).
+- Esta regla es general (cero excepciones escritas por nombre de jugador) y protege tanto `#stats → Evolución`, como la línea de tiempo de `#jugador/<tag>` y los anuncios de ascenso en `MANCOSQUAD NEWS`.
 
 ### Ventana inteligente de periodo (compartida por Evolución, Premios y Noticiero)
 Presets rápidos sobre `data.snapshots`:
 - **`Último corte`:** `snapshots[n-2] → snapshots[n-1]`.
-- **`Últimos 7 días` (por defecto):** busca el corte más reciente que tenga `>= 7 días` de diferencia respecto a `snapshots[n-1]` (si no existe uno con >= 7 días, usa `snapshots[0]`). Con los 4 cortes actuales (`16, 21, 24, 27 dic`), `2026-12-16 → 2026-12-27` tiene actividad real de 6 de los 7 jugadores en lugar de solo 1 jugador en `24 → 27 dic`.
+- **`Últimos 7 días` (por defecto):** busca el corte más reciente cuya fecha sea `<= snapshots[n-1] - 7 días` (si no existe ninguno, usa `snapshots[0]`). Con los 4 cortes actuales (`16, 21, 24, 27 dic`), `2026-12-27 - 7 días = 2026-12-20`, por lo que elige `2026-12-16 → 2026-12-27` (actividad real de 6 de los 7 jugadores en lugar de solo 1 jugador en `24 → 27 dic`).
 - **`Toda la temporada`:** `snapshots[0] → snapshots[n-1]`.
 - **Selectores manuales:** `Corte base` y `Corte actual` siguen disponibles y cambian el periodo a modo personalizado.
 
@@ -267,6 +273,7 @@ Bloques en orden vertical compacto:
   - `RP (0.18), KDA (0.20), Daño prom. (0.20), Wins (0.12), Win % (0.10), Kills (0.10), Assists (0.10)`
   - `pctA = round(sum(w_i * (va_i + vb_i === 0 ? 0.5 : va_i / (va_i + vb_i))) * 100)`
   - `pctB = 100 - pctA` (si ambos jugadores empatan exactamente en todas las métricas, `50% / 50%`).
+- **Veredicto oficial del duelo *(decisión propuesta)*:** el ganador oficial (para corona/halo, animación de victoria/chispas con `pctGanador >= 55%`, comentario de `js/news.js` y tarjeta `shareDuelCard`) lo decide el **porcentaje de superioridad (`pctA` vs `pctB`)**; si hay empate exacto `50 / 50`, desempata el marcador de barras (`scoreA` vs `scoreB`). Si ambos empatan, se declara empate oficial.
 - **Animación de victoria:** corona/halo + pulso dorado en el ganador (y micro-chispas opcionales con `launchCelebrationBurst` si `pctGanador >= 55%` y no hay `prefers-reduced-motion`).
 - **Comentario humorístico automático (`js/news.js`):** selector determinístico basado en el patrón del duelo (diferencia `>= 20 pts` = paliza; `<= 4 pts` = foto-finish; A gana combate pero B gana apoyo; uno gana más Wins con menor daño; presencia de `Carlosgtzmx` / Monito; empate exacto), eligiendo una plantilla variada por hash de los gamertags + fecha para que no se sienta repetitivo.
 - **Historial de enfrentamientos:** guardado en `localStorage` (`mancosquad_duel_history_v1`, máximo 15 registros `{ a, b, scoreA, scoreB, pctA, pctB, ts }`, sin duplicar inmediatamente el mismo par consecutivo, clicables para recargar el duelo y con botón `Limpiar historial`).
@@ -282,7 +289,7 @@ En el **tablero completo de 13 premios**, cada categoría corona al ganador **re
 ### 7 Premios Competitivos
 | Premio | Condición (datos reales actuales) |
 |---|---|
-| 👑 **MVP** | Mayor puntaje semanal combinado (o mayor `OVR` si no hay deltas en el periodo). Da borde dorado especial en `#cartas`. |
+| 👑 **MVP** | *(decisión propuesta)* Conserva la fórmula ponderada de v1 sobre el periodo activo: `round(100 * (0.38*(ΔRP+/maxΔRP) + 0.25*(ΔKDA+/maxΔKDA) + 0.20*(ΔDmg+/maxΔDmg) + 0.17*(ΔWins+/maxΔWins)))` entre jugadores con `Δ Partidas >= 1` (respaldo si no hay deltas: mayor `OVR`). **Se elimina la exclusión `sniper`-primero de v1** para que el verdadero #1 gane el MVP, el borde dorado en `#cartas` y el titular del noticiero. |
 | 🎯 **Terminator** | Más eliminaciones (`Δ Kills` en periodo si > 0; respaldo: `kills` de temporada). |
 | 💥 **Destructor** | Mayor daño promedio (`avgDamage`). |
 | 🩹 **Médico de guerra** | Más asistencias (`Δ Assists` en periodo si > 0; respaldo: `assists` de temporada). |
@@ -303,7 +310,7 @@ En el **tablero completo de 13 premios**, cada categoría corona al ganador **re
 > *Nota Fase 2:* `🪂 Paracaidista profesional` (eliminaciones tempranas) aparecerá únicamente como indicador informativo `"Próximamente en Fase 2"` en la nota al pie del tablero, sin mostrar ganadores inventados.
 
 ### Airdrop interactivo
-La caja Airdrop en `#premios` conserva su animación, sonido opcional y confeti al abrirse (`mancosquad_airdrop_opened` solo en sesión actual para disfrutarla cada visita). Al abrirse revela **Botín Destacado** (Top 5 premios principales encabezados por `👑 MVP`) y el tablero completo filtrable (`Todos / Competitivos / Carrilla`).
+La caja Airdrop en `#premios` conserva su animación, sonido opcional y confeti al abrirse (`mancosquad_airdrop_opened` solo en sesión actual para disfrutarla cada visita). Al abrirse revela **Botín Destacado** *(decisión propuesta)*: las 5 tarjetas `👑 MVP`, `💥 Destructor`, `🐔 Rey del pollo`, `🩹 Médico de guerra` y `🥔 Manco de oro` tomadas directamente de la misma función unificada de 13 premios (una sola fuente de verdad, mostrando a los ganadores reales aunque alguien repita). Debajo se muestra el tablero completo filtrable (`Todos / Competitivos / Carrilla`).
 
 ### Noticiero automático `MANCOSQUAD NEWS` (`js/news.js`)
 Genera determinísticamente a partir de los datos reales del periodo activo:
@@ -359,7 +366,7 @@ Para cada jugador se calcula y muestra:
 - `css/styles.css` — Tokens, layout base, utilidades y estilos de v1 conservados/refinados.
 - `css/v2.css` *(nuevo, enlazado después de `styles.css`)* — Vistas SPA, portada cinematográfica, cartas Ultimate Team holográficas, arena 1v1 rojo/azul, expediente individual, noticiero, tablero de 13 premios, skeletons y ajustes móviles.
 - `js/config.js` — Identidad, `ROSTER`, logo y endpoint `/exec` intactos (se añaden constantes de storage keys v2).
-- `js/fallback-data.js` — Actualizado con el corte real `2026-12-27` y los 4 cortes reales `2026-12-16` a `2026-12-27`.
+- `js/fallback-data.js` — Actualizado desde `/home/antigravity/backups/mancosquad-live-data-2026-12-27.json` (corte real `2026-12-27` y los 4 cortes reales `2026-12-16` a `2026-12-27`).
 - `js/data.js` — Caché real en `localStorage`, cálculo `OVR` + 6 atributos UT, escalera Ranked exacta, Carry Index, Contribución %, mejor semana/récords por jugador, 13 premios, presets de periodo inteligente y todas las reglas de integridad v1.
 - `js/router.js` *(nuevo)* — Enrutador `#hash`, redirecciones v1, manejo de vista previa/atrás, foco accesible y scroll arriba.
 - `js/news.js` *(nuevo)* — Motor determinístico de `MANCOSQUAD NEWS` (con texto plano para WhatsApp) y comentarios humorísticos del Duelo 1v1.
