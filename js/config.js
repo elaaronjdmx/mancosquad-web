@@ -23,8 +23,12 @@ export const CLAN_CONFIG = {
     endpointUrl: 'mancosquad_endpoint_url',
     avatarCrops: 'mancosquad_avatar_crops',
     groupPhotoDataUrl: 'mancosquad_group_photo_data_url',
+    cachedPayload: 'mancosquad_cached_payload_v1',
+    duelHistory: 'mancosquad_duel_history_v1',
   },
   groupPhotoPath: 'assets/squad-photo.jpg',
+  logoPath: 'assets/mancosquad-logo.png',
+  heroBackdropPath: 'assets/hero-battlefield.jpg',
 };
 
 /**

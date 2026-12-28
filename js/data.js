@@ -186,10 +186,48 @@ export function normalizePayload(rawPayload, { isDemoFallback = false } = {}) {
       : [];
 
   const resumenActual = summaryRaw.map(normalizePlayerRow).sort((a, b) => b.rp - a.rp);
-  const historialSemanal = historyRaw
+  const currentByTag = new Map(
+    resumenActual.map((r) => [r.gamertag.toLowerCase(), r])
+  );
+
+  const historialRawSorted = historyRaw
     .map(normalizeHistoryRow)
     .filter((r) => Boolean(r.date) && Boolean(r.gamertag))
     .sort((a, b) => a.date.localeCompare(b.date) || b.rp - a.rp);
+
+  // Regla general cronológica anti-falsos cambios de rango:
+  // si Δ RP === 0 && Δ Partidas === 0 respecto al corte previo del jugador,
+  // conserva el rango anterior; si coincide en RP y partidas con resumenActual, prevalece este.
+  const prevByTag = new Map();
+  const historialSemanal = historialRawSorted.map((row) => {
+    const key = row.gamertag.toLowerCase();
+    const prev = prevByTag.get(key);
+    let next = row;
+
+    if (prev && prev.rp === row.rp && prev.rounds === row.rounds) {
+      next = {
+        ...next,
+        rank: prev.rank,
+        rankTier: prev.rankTier,
+        rankSubTier: prev.rankSubTier,
+        rankOrder: prev.rankOrder,
+      };
+    }
+
+    const official = currentByTag.get(key);
+    if (official && official.rp === row.rp && official.rounds === row.rounds) {
+      next = {
+        ...next,
+        rank: official.rank,
+        rankTier: official.rankTier,
+        rankSubTier: official.rankSubTier,
+        rankOrder: official.rankOrder,
+      };
+    }
+
+    prevByTag.set(key, next);
+    return next;
+  });
 
   const snapshotSet = new Set(
     Array.isArray(rawPayload?.snapshots) ? rawPayload.snapshots.map((d) => String(d).slice(0, 10)) : []
@@ -217,6 +255,102 @@ export function normalizePayload(rawPayload, { isDemoFallback = false } = {}) {
     resumenActual,
     historialSemanal,
   };
+}
+
+function parseUtcDateMs(dateStr) {
+  const m = String(dateStr || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return NaN;
+  return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+}
+
+/**
+ * Resuelve un preset de periodo ('last_cut' | '7d' | 'season') sobre las fechas de snapshots.
+ */
+export function resolvePeriodPreset(snapshots, preset = '7d') {
+  const sorted = Array.isArray(snapshots) ? [...snapshots].filter(Boolean).sort() : [];
+  if (sorted.length === 0) {
+    return { preset, fromDate: '', toDate: '' };
+  }
+
+  const toDate = sorted[sorted.length - 1];
+  if (sorted.length === 1) {
+    return { preset, fromDate: toDate, toDate };
+  }
+
+  if (preset === 'last_cut') {
+    return { preset, fromDate: sorted[sorted.length - 2], toDate };
+  }
+  if (preset === 'season') {
+    return { preset, fromDate: sorted[0], toDate };
+  }
+
+  // '7d': corte más reciente <= (toDate - 7 días); si ninguno cumple, usa sorted[0]
+  const toMs = parseUtcDateMs(toDate);
+  const targetMs = toMs - 7 * 24 * 60 * 60 * 1000;
+  let candidate = sorted[0];
+  if (Number.isFinite(targetMs)) {
+    for (let i = sorted.length - 2; i >= 0; i--) {
+      const ms = parseUtcDateMs(sorted[i]);
+      if (Number.isFinite(ms) && ms <= targetMs) {
+        candidate = sorted[i];
+        break;
+      }
+    }
+  }
+  return { preset: '7d', fromDate: candidate, toDate };
+}
+
+function getSafeStorage(storage) {
+  if (storage !== undefined) return storage;
+  try {
+    return typeof globalThis !== 'undefined' ? globalThis.localStorage : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Lee el último snapshot REAL cacheado en localStorage.
+ * Devuelve null ante JSON corrupto, payload demo, resumen vacío o storage bloqueado.
+ */
+export function readCachedPayload(storage) {
+  try {
+    const store = getSafeStorage(storage);
+    if (!store || typeof store.getItem !== 'function') return null;
+    const raw = store.getItem(CLAN_CONFIG.storageKeys.cachedPayload);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || parsed.isDemoFallback === true) {
+      return null;
+    }
+    const normalized = normalizePayload(parsed, { isDemoFallback: false });
+    if (!Array.isArray(normalized.resumenActual) || normalized.resumenActual.length === 0) {
+      return null;
+    }
+    return normalized;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Guarda en localStorage un snapshot REAL (nunca guarda fallbacks demo).
+ */
+export function writeCachedPayload(payload, storage) {
+  try {
+    if (!payload || typeof payload !== 'object' || payload.isDemoFallback === true) {
+      return false;
+    }
+    if (!Array.isArray(payload.resumenActual) || payload.resumenActual.length === 0) {
+      return false;
+    }
+    const store = getSafeStorage(storage);
+    if (!store || typeof store.setItem !== 'function') return false;
+    store.setItem(CLAN_CONFIG.storageKeys.cachedPayload, JSON.stringify(payload));
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /**
