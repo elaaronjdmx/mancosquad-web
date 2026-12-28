@@ -98,3 +98,10 @@ Luego visita `http://localhost:4173`.
 - `js/ledger.js` calcula la progresión desde el resumen de temporada y los cortes de la hoja. Conservar esos cortes permite reconstruir el archivo. Si la hoja se reinicia o pierde registros, también cambian los récords y medallas. No se almacenan premios en el navegador.
 - La vista móvil de 7 días usa el corte más antiguo dentro de la ventana y muestra la duración efectiva. Las rondas de medallas son independientes del filtro y cierran al primer corte separado por al menos 7 días del inicio.
 - Pruebas locales con `node --test tests/*.test.mjs`.
+
+## Liga · versiones 3.2 y 3.3
+
+- Mercado ficticio en `#liga/mercado`. El precio en millones se calcula con OVR, RP, daño y KDA. La referencia inicial es el corte más antiguo dentro de siete días, o el anterior disponible si faltan datos. La curva cubre todo el historial.
+- Entrenador en `#liga/coach`. Usa reglas locales, los atributos de la carta y comparativas con el resto del equipo.
+- Los enlaces `#liga/retos/jugadorA/jugadorB/kills/7/AAAA-MM-DD` fijan las reglas del desafío. El marcador se calcula al cargar los cortes. Cierra en el primer corte disponible al cumplirse el plazo de 7 o 14 días. Se guardan los últimos diez retos elegidos en el navegador. Sin apuestas ni XP por retar.
+- Las misiones de `#liga/misiones` aprovechan las rondas del salón de la fama. La XP incluye las rondas históricas cerradas y solo se acredita a quienes hayan participado. La ronda abierta muestra un cálculo provisional. Conservar el historial de la hoja es necesario para reconstruir las recompensas.

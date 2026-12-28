@@ -24,7 +24,7 @@ const meter = (m) =>
 const rules = `<details class="v3-rules"><summary>¿Cómo gano XP y medallas?</summary>
 <p>La temporada da 10 XP por partida, 5 por baja, 3 por asistencia y 50 por victoria. Cada nueva división principal alcanzada en el historial da 100 XP una sola vez. Cada 250 XP subes un nivel, hasta el 100. El rango del clan cambia cada 10 niveles.</p>
 <p>Desde el primer corte, cerramos cada ronda al alcanzar 7 días o el primer corte posterior. Se necesitan dos jugadores activos con datos comparables. El MVP suma 300 XP por progreso en RP (38 %), KDA (25 %), daño (20 %) y victorias (17 %). Cada liderato positivo en bajas, asistencias, victorias o RP ganados suma 150 XP. Los empates en esos cuatro rubros comparten premio.</p>
-<p>Las medallas se reconstruyen con el historial disponible. Los filtros, la carrilla y las recargas no otorgan XP. Los récords de temporada requieren 5 partidas.</p></details>`;
+<p>Las misiones personales y colectivas acreditan XP al cerrar cada ronda. Las medallas se reconstruyen con el historial disponible. Los filtros, la carrilla y las recargas no otorgan XP. Los récords de temporada requieren 5 partidas.</p></details>`;
 
 export function renderFame(book) {
   const { members, records, rounds, dates } = book;
@@ -111,7 +111,8 @@ export function renderCareer(book, tag, evo) {
     'beforebegin',
     `<section class="v3-career">
  <div class="v3-line"><strong>${marks} Nivel ${m.level} · ${m.rank}</strong><span>${fmt(m.xp)} XP</span></div>
- ${meter(m)}<p>${m.remaining ? m.remaining + ' XP para el próximo nivel' : 'Nivel máximo'} · ${m.records.length} récords · ${m.medals.length} medallas · ${m.promotions * 100} XP por ascensos</p>
+ ${meter(m)}<p>${m.remaining ? m.remaining + ' XP para el próximo nivel' : 'Nivel máximo'} · ${m.records.length} récords · ${m.medals.length} medallas · ${m.promotions * 100} XP por ascensos · ${m.missionXp} XP por misiones</p>
+ <div class="liga-links"><a href="#liga/coach/${encodeURIComponent(tag)}">Entrenador ↗</a><a href="#liga/misiones/${encodeURIComponent(tag)}">Misiones ↗</a><a href="#liga/mercado/${encodeURIComponent(tag)}">Cotización ↗</a></div>
  ${m.aliases.map((a) => `<p><b>${a.title}</b> · ${a.joke}</p>`).join('')}
  <div class="v3-awards">${m.records.map((r) => `<span>★ ${r.title} · ${fmt(r.value)} ${r.unit}</span>`).join('')}
  ${m.medals

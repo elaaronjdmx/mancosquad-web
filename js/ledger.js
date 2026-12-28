@@ -1,3 +1,4 @@
+import { missionRound, market } from './league-data.js';
 import { computePlayerRating, computeSquadAwards, computeWeeklyEvolution } from './data.js';
 
 const ranks = [
@@ -17,8 +18,9 @@ const key = (p) => p.gamertag.toLowerCase();
 const day = 86400000;
 export const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / day);
 
-export function progression(p, medals = [], promotions = 0) {
+export function progression(p, medals = [], promotions = 0, missionXp = 0) {
   const xp =
+    missionXp +
     promotions * 100 +
     p.rounds * 10 +
     p.kills * 5 +
@@ -167,6 +169,8 @@ export function buildLedger(data) {
     rounds.push({ start, end, medals });
     start = end;
   }
+  const missions = rounds.map((r) => missionRound(members, byDate, r.start, r.end, true));
+  if (start) missions.push(missionRound(members, byDate, start, dates.at(-1), false));
   for (const [tag, m] of members) {
     m.aliases = names.get(tag);
     // Only first-time main-tier gains count, not demotions followed by recovery.
@@ -181,10 +185,20 @@ export function buildLedger(data) {
       }
       best ??= cut;
     }
-    Object.assign(m, progression(m.p, m.medals, m.promotions));
+    m.missionXp = missions.reduce((sum, r) => sum + (r.closed ? r.players.get(tag).xp : 0), 0);
+    Object.assign(m, progression(m.p, m.medals, m.promotions, m.missionXp));
     const crowns = m.medals.filter((a) => a.id === 'mvp');
     if (crowns.length) record('Rey del escuadrón', crowns.length, tag, crowns.at(-1).end, 'MVP');
   }
   for (const r of records.values()) for (const h of r.holders) members.get(h.tag).records.push(r);
-  return { members, records: [...records.values()], rounds, dates, demo: data.isDemoFallback };
+  return {
+    members,
+    missions,
+    byDate,
+    market: market(members, byDate, dates),
+    records: [...records.values()],
+    rounds,
+    dates,
+    demo: data.isDemoFallback,
+  };
 }

@@ -3,7 +3,7 @@
  * Compatible con rutas v1 y accesible mediante View Transitions + foco en encabezado.
  */
 
-export const VIEWS = ['inicio', 'cartas', 'duelo', 'stats', 'premios', 'fama', 'jugador'];
+export const VIEWS = ['inicio', 'cartas', 'duelo', 'stats', 'premios', 'fama', 'liga', 'jugador'];
 export const STATS_SUBTABS = ['tabla', 'carga', 'evolucion'];
 
 const V1_REDIRECTS = {
@@ -43,6 +43,7 @@ export function parseRoute(rawHash, roster = []) {
     if (a && b && a !== b) return {view:'duelo', a:a.gamertag, b:b.gamertag};
     return {view:'duelo'};
   }
+  if (head === 'liga') return {view:'liga',args:parts.slice(1,7)};
   if (head === 'fama') return {view:'fama'};
   if (head === 'inicio' || head === 'cartas' || head === 'duelo' || head === 'premios') {
     return { view: head };
@@ -71,6 +72,7 @@ export function parseRoute(rawHash, roster = []) {
  */
 export function buildRouteHash(route) {
   if (!route || !route.view) return '#inicio';
+  if(route.view==='liga')return ['#liga',...(route.args||[]).map(encodeURIComponent)].join('/');
   if (route.view === 'duelo' && route.a && route.b) {
     return '#duelo/' + encodeURIComponent(route.a) + '/' + encodeURIComponent(route.b);
   }

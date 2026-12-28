@@ -1,3 +1,4 @@
+import {initLeague,renderLeague} from './liga.js';
 import {buildLedger} from './ledger.js';
 import {renderFame,renderCareer,periodSummary} from './fame.js';
 /**
@@ -329,6 +330,7 @@ function renderDuelPart({ recordHistory = false, celebrate = false } = {}) {
   if (!state.data) return;
   syncDuelDefaults(state.data.resumenActual);
   if(state.route.view==='duelo' && location.hash!==duelHash()) history.replaceState(null,'',duelHash());
+  document.getElementById('liga-duel').href='#liga/retos/'+encodeURIComponent(state.duelA)+'/'+encodeURIComponent(state.duelB);
   renderDuelControls(state.data.resumenActual, state.duelA, state.duelB);
   const { analysis, commentary } = getDuelObjects();
   if (!analysis) return;
@@ -425,6 +427,7 @@ function renderAll({ animateInicio = false } = {}) {
     filter: state.awardFilter,
   });
   periodSummary(state);
+  renderLeague(state);
   renderDossierIfActive();
 
   if (animateInicio && state.route.view === 'inicio' && !state.hasCountedUpInicio) {
@@ -1121,6 +1124,7 @@ async function init() {
   setupDialogLightDismissFallback();
   setupSortableTable();
   setupEvents();
+  initLeague(state,showToast);
   setupHolographicTilt();
   await initGroupPhoto();
 
@@ -1128,6 +1132,7 @@ async function init() {
     getRoster: () => state.data?.resumenActual || ROSTER,
     onRoute: (route) => {
       state.route = route;
+      renderLeague(state);
       if(route.view==='duelo'){
         if(route.a && route.b){state.duelA=route.a;state.duelB=route.b;}
         if(state.data)renderDuelPart();
