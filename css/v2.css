@@ -265,7 +265,7 @@ p, li {
 #hero-title {
   font-size: clamp(1.75rem, 7.6vw, 3.1rem);
   letter-spacing: 0.04em;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
 }
 
 @media (min-width: 1200px) {
@@ -1561,6 +1561,11 @@ p, li {
   font-size: 12.5px;
 }
 
+.chart-tooltip {
+  inline-size: max-content;
+  max-inline-size: min(230px, calc(100% - 16px));
+}
+
 /* ==========================================================================
    Bottom Nav móvil de 5 pestañas + safe-area + espacio footer
    ========================================================================== */
@@ -1607,6 +1612,18 @@ p, li {
 }
 
 @media (max-width: 480px) {
+  .hero-title-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.65rem;
+  }
+  .hero-title-row > div {
+    flex: none;
+    inline-size: 100%;
+  }
+  #hero-title {
+    font-size: clamp(1.65rem, 8.2vw, 2.3rem);
+  }
   .evo-controls {
     inline-size: 100%;
     gap: 0.45rem;

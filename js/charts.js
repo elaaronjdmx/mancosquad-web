@@ -498,24 +498,39 @@ export function buildDamageKillsScatterSvg({ players = [], avgDamage = 0, avgKpr
   const avgX = xFor(Number(avgDamage) || 0);
   const avgY = yFor(Number(avgKpr) || 0);
 
-  // Pequeño ajuste vertical si dos etiquetas de burbujas quedan muy cerca
-  const placed = [];
+  const allPts = list.map((p) => ({
+    x: xFor(Number(p.avgDamage) || 0),
+    y: yFor(Number(p.kpr) || 0),
+  }));
+
+  // Elige posición de etiqueta más alejada de cualquier otro círculo cercano
   const nodes = list
-    .map((p) => {
+    .map((p, idx) => {
       const dmg = Number(p.avgDamage) || 0;
       const kpr = Number(p.kpr) || 0;
-      const x = xFor(dmg);
-      const y = yFor(kpr);
-      const near = placed.some((pt) => Math.hypot(pt.x - x, pt.y - y) < 42);
-      placed.push({ x, y });
-      const labelY = near ? y - 24 : y + 30;
+      const { x, y } = allPts[idx];
+      const candidates = [
+        { lx: x, ly: y + 30, anchor: 'middle' },
+        { lx: x, ly: y - 24, anchor: 'middle' },
+        { lx: x + 22, ly: y + 4, anchor: 'start' },
+        { lx: x - 22, ly: y + 4, anchor: 'end' },
+      ].filter((c) => c.lx >= padL + 16 && c.lx <= padL + plotW - 16 && c.ly >= padT + 14 && c.ly <= padT + plotH - 8);
+      const best = (candidates.length ? candidates : [{ lx: x, ly: y + 30, anchor: 'middle' }])
+        .map((c) => {
+          const minOtherDist = allPts.reduce(
+            (minD, pt, j) => (j === idx ? minD : Math.min(minD, Math.hypot(pt.x - c.lx, pt.y - (c.ly - 4)))),
+            Infinity
+          );
+          return { ...c, score: minOtherDist };
+        })
+        .sort((a, b) => b.score - a.score)[0];
       const color = p.chartColor || '#38bdf8';
       const tip = `${p.nickname}: ${dmg.toFixed(1)} Daño prom. · ${kpr.toFixed(2)} Kills/p`;
       return `
         <g class="chart-node scatter-node" tabindex="0" role="button" data-open-profile="${escapeHtml(p.gamertag)}" aria-label="${escapeHtml(tip)}" data-tooltip="${escapeHtml(tip)}">
           <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="17" fill="${color}" fill-opacity="0.24" stroke="${color}" stroke-width="2.2" />
           <text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="middle" fill="#f8fafc" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="12">${escapeHtml(p.initials || String(p.nickname || '??').slice(0, 2).toUpperCase())}</text>
-          <text x="${x.toFixed(1)}" y="${labelY.toFixed(1)}" text-anchor="middle" fill="#dce6f4" font-family="Inter, sans-serif" font-size="11">${escapeHtml(p.nickname)}</text>
+          <text x="${best.lx.toFixed(1)}" y="${best.ly.toFixed(1)}" text-anchor="${best.anchor}" fill="#dce6f4" font-family="Inter, sans-serif" font-size="11">${escapeHtml(p.nickname)}</text>
         </g>
       `;
     })
