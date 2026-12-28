@@ -88,9 +88,33 @@ export function playFlip() {
 }
 
 export function playAirdropOpen() {
-  playTone(220, { duration: 0.14, type: 'triangle', gain: 0.065, slideTo: 180 });
-  playTone(440, { duration: 0.16, type: 'triangle', gain: 0.06, delay: 0.12, slideTo: 660 });
-  playTone(880, { duration: 0.24, type: 'sine', gain: 0.05, delay: 0.24, slideTo: 1046 });
+  const ctx = getContext();
+  if (!ctx) return;
+  // Ráfaga de aire filtrada, tirón de la lona y golpe de la caja.
+  try {
+    const t = ctx.currentTime;
+    const wind = ctx.createBufferSource();
+    const buffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+    const samples = buffer.getChannelData(0);
+    for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+    wind.buffer = buffer;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(1900, t);
+    filter.frequency.exponentialRampToValueAtTime(270, t + 0.67);
+    const volume = ctx.createGain();
+    volume.gain.setValueAtTime(0, t);
+    for (const [s, level] of [[0.24, 0.14], [0.33, 0.06], [0.38, 0.23], [0.7, 0]]) {
+      volume.gain.linearRampToValueAtTime(level, t + s);
+    }
+    wind.connect(filter).connect(volume).connect(ctx.destination);
+    wind.start(t);
+    wind.stop(t + 0.71);
+    playTone(160, { duration: 0.26, gain: 0.1, delay: 0.6, slideTo: 42 });
+    playTone(940, { duration: 0.18, type: 'sine', gain: 0.035, delay: 0.67 });
+  } catch {
+    playTap();
+  }
 }
 
 export function playChickenDinner() {

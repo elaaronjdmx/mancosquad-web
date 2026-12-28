@@ -432,7 +432,7 @@ function renderAll({ animateInicio = false } = {}) {
 
   if (animateInicio && state.route.view === 'inicio' && !state.hasCountedUpInicio) {
     state.hasCountedUpInicio = true;
-    animateCountUp(document.getElementById('hero-kpis'), 450);
+    animateCountUp(document.getElementById('hero-kpis'), 950);
   }
 }
 

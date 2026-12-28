@@ -295,7 +295,14 @@ export function renderRankings(players, metricKey = 'kda') {
       return `
         <article class="podium-slot ${cls}" style="--tier-color: ${meta.color};">
           <div class="podium-card">
-            <span class="podium-medal" aria-hidden="true">${medal}</span>
+            <span class="podium-medal" aria-hidden="true">${pos === 1 ? `
+              <svg class="champ-crown" viewBox="0 0 80 54">
+                <path fill="#ffbd25" stroke="#fff0ad" stroke-width="2" d="M12 40 5 10 25 25 40 5 55 25 75 10 68 40Z"/>
+                <path fill="#ffed93" d="M5 10 25 25 12 40ZM40 5 49 40H31ZM75 10 68 40 55 25Z"/>
+                <path fill="#c34320" d="M40 21 46 29 40 37 34 29Z"/>
+                <rect x="12" y="44" width="56" height="6" rx="3" fill="#ffd150"/>
+                <g fill="#fff3b8"><circle cx="5" cy="10" r="4"/><circle cx="40" cy="5" r="4"/><circle cx="75" cy="10" r="4"/></g>
+              </svg>` : medal}</span>
             <span class="podium-pos-label">#${pos}</span>
             ${renderAvatarHtml(player.gamertag, { size: pos === 1 ? 'lg' : 'md', tier: player.rankTier, clickable: true })}
             <h3 class="podium-name">
@@ -398,7 +405,7 @@ export function renderUltimateCards(
       ).join('');
 
       return `
-        <article class="ut-card ut-card--${cat.id} ${isMvp ? 'is-mvp' : ''}" data-card-gamertag="${escapeHtml(p.gamertag)}">
+        <article class="ut-card ut-card--${cat.id} ${isMvp ? 'is-mvp' : ''}" style="--rank-edge: ${tierMeta.color}; --rank-light: ${tierMeta.accent}" data-card-gamertag="${escapeHtml(p.gamertag)}">
           <div class="ut-card-inner">
             <button
               type="button"
@@ -418,6 +425,7 @@ export function renderUltimateCards(
                   <span class="tier-sub-badge" style="color:${tierMeta.accent};border-color:${tierMeta.color};">${escapeHtml(p.rank)}</span>
                 </div>
               </div>
+              <span class="foil-glint" aria-hidden="true"></span>
               <div class="ut-avatar-wrap">
                 ${renderAvatarHtml(p.gamertag, { size: 'lg', tier: p.rankTier })}
               </div>

@@ -1,0 +1,169 @@
+/* Portada y descenso de suministros */
+.hero-backdrop-img {
+  opacity: 1;
+  filter: brightness(1.38) saturate(1.22);
+}
+.hero-scrim--v2 {
+  background:
+    linear-gradient(0deg, #050c19 0%, transparent 45%),
+    linear-gradient(100deg, #080f20e8, #0a14233b 48%, #590e1833 70%, #b819233d),
+    radial-gradient(ellipse at 43% 62%, #ff431d57, transparent 43%);
+}
+.hero-plane--v2 {
+  z-index: 4;
+  top: 2%;
+  left: 0;
+  filter: drop-shadow(0 1px 4px #ffd7a055);
+}
+.hero-plane--v2 path { stroke: #d5e3ed; }
+.hero-particles { z-index: 4; }
+.ambient-spark {
+  background: #ffc376;
+  box-shadow: 0 0 7px 2px #ff5329;
+}
+.hero-smoke { right: 52%; bottom: 34%; }
+.hero-squad-panel {
+  background: linear-gradient(125deg, #0a172bc9, #091322ec);
+}
+.hero-motto, #hero-title, .hero-eyebrow { text-shadow: 0 2px 9px #000; }
+.supply-drop {
+  position: absolute;
+  z-index: 4;
+  width: clamp(42px, 4vw, 76px);
+  top: 13%;
+  left: 43%;
+  opacity: .94;
+  transform-origin: 50% 5%;
+  transform: translateY(calc(var(--fall, 0) * 245px));
+  transition: transform .46s ease-out;
+  filter: drop-shadow(0 3px 7px #20080899);
+}
+.supply-drop.distant {
+  left: 38%;
+  top: 4%;
+  width: 28px;
+  opacity: .72;
+  transform: translateY(calc(var(--fall, 0) * 170px));
+}
+@media (max-width: 1199px) {
+  .supply-drop { left: auto; right: 9%; top: 7%; }
+  .supply-drop.distant { left: auto; right: 17%; }
+  .hero-smoke { right: 6%; bottom: 65%; }
+}
+@media (max-width: 680px) {
+  .hero-backdrop-img { height: 52%; object-position: 73% 50%; }
+  .hero-scrim--v2 {
+    background: linear-gradient(0deg,#050c19 49%,transparent 77%),
+      linear-gradient(105deg,#050c19dc,#070f224d 57%,#e333214f);
+  }
+  .supply-drop { right: 1%; width: 31px; top: 6%; }
+  .supply-drop.distant { display: none; }
+}
+.pubg-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 40%, #0467ff66 98%),
+    linear-gradient(90deg,#38caff66,transparent 4% 96%,#38caff66);
+  opacity: var(--bz-scroll-progress);
+}
+.kpi-value { font-variant-numeric: tabular-nums; }
+
+/* Podio */
+.podium-stage {
+  padding-top: 3.5rem;
+  background: radial-gradient(ellipse at top, #ffc83330, transparent 59%);
+}
+.podium-slot { min-width: 0; }
+.podium-slot--1 { position: relative; }
+.podium-slot--1::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  inset: -3.5rem -12% 0;
+  background: linear-gradient(#ffdf7f70, #ffcb2633 42%, transparent 88%);
+  clip-path: polygon(43% 0,57% 0,100% 100%,0 100%);
+}
+.podium-slot--1 .podium-card {
+  position: relative;
+  box-shadow: 0 -5px 30px #ffbe202e, inset 0 2px 20px #ffdc6e17;
+  background: radial-gradient(ellipse at top,#82571f,#312924 52%,#101a2c);
+}
+.champ-crown {
+  display: block;
+  width: clamp(42px,5vw,68px);
+  margin-top: -2.6rem;
+  filter: drop-shadow(0 2px 8px #ffb21a99);
+}
+.podium-slot--1 .podium-value { color: #ffe18a; }
+.podium-card { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 480px) {
+  .podium-stage { padding-inline: 0; gap: 4px; }
+  .podium-card { padding-inline: 2px; }
+  .podium-card .avatar { max-width: 100%; }
+  .podium-name { font-size: clamp(.8rem,3.7vw,1.08rem); }
+}
+
+/* El marco sigue la silueta completa del escudo en ambas caras. */
+.ut-card[data-edition] .ut-face { border: 0; }
+.ut-card[data-edition] .ut-face::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  clip-path: polygon(evenodd, 0 0,100% 0,100% 100%,0 100%,0 0,
+    3px 5.4%,10.5% 3px,89.5% 3px,calc(100% - 3px) 5.4%,
+    calc(100% - 3px) 88.5%,50% calc(100% - 4px),3px 88.5%,3px 5.4%);
+  background: linear-gradient(120deg,var(--rank-edge) 12%,var(--rank-light) 20%,
+    white 24%,var(--rank-edge) 29% 54%,var(--rank-light) 60%,white 64%,
+    var(--rank-edge) 68% 85%,var(--rank-light));
+  background-size: 240% 100%;
+}
+.ut-front .foil-glint {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(115deg,transparent 37%,#90eeff15 43%,#fff4 48%,#ffd8e71c 51%,transparent 60%);
+  transform: translateX(-105%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-plane--v2 { animation: flyover 23s linear -4s infinite; }
+  .supply-drop { animation: sway 4s ease-in-out infinite alternate; }
+  .supply-drop.distant { animation-delay: -3s; }
+  .hero-scene.is-paused .supply-drop { animation-play-state: paused; }
+  .champ-crown { animation: hover-crown 2s ease-in-out infinite alternate; }
+  .ut-card[data-edition] .ut-face::before { animation: foil-edge 6s ease-in-out infinite alternate; }
+  .ut-front .foil-glint { animation: polish 7s ease-in-out infinite; }
+  .ut-card:nth-child(even) .foil-glint { animation-delay: 1s; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .supply-drop { transition: none; }
+  .hero-plane--v2 { display: none; }
+}
+@keyframes flyover {
+  0% { transform: translate(-100%,18px); }
+  74%,100% { transform: translate(101vw,-12px); }
+}
+@keyframes sway { from { rotate: -8deg; } to { rotate: 7deg; } }
+@keyframes hover-crown { to { transform: translateY(-6px) rotate(4deg); } }
+@keyframes foil-edge { to { background-position: 100% 0; } }
+@keyframes polish { 24%,100% { transform: translateX(105%); } }
+
+.ut-front .avatar--lg {
+  inline-size: 108px;
+  outline: 1px solid var(--rank-light);
+  outline-offset: 4px;
+  box-shadow: 0 0 26px color-mix(in srgb, var(--rank-edge) 42%, transparent);
+}
+.ut-front .ut-avatar-wrap { margin-block: 1rem; }
+.ut-front .ut-attrs-grid { margin-top: .75rem; padding-top: 1rem; row-gap: .65rem; }
+.ut-front .ut-attr b { font-size: 1.25rem; }
+.ut-front:focus-visible .ut-avatar-wrap { outline: 3px solid white; outline-offset: 7px; border-radius: 50%; }
+@media (max-width: 420px) {
+  .podium-tag { white-space: normal; min-height: 2.5em; font-size: clamp(.6rem, 2.8vw, .68rem); letter-spacing: -.025em; }
+  .podium-card { grid-template-columns: minmax(0, 1fr); }
+  .podium-card .avatar { inline-size: 48px; }
+  .podium-sub { min-height: 3.75em; }
+  .podium-slot--1 .podium-pedestal { block-size: 80px; }
+}

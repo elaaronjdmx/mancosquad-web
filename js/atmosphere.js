@@ -1,9 +1,11 @@
+import { launchCelebrationBurst } from "./celebration.js";
+
 /**
- * Controlador de ambiente cinematográfico táctico MANCOSQUAD 2.0:
+ * Controlador de ambiente cinematográfico táctico MANCOSQUAD:
  *  - Pausa animaciones fuera de pantalla (`IntersectionObserver`) y en pestaña oculta (`visibilitychange`).
  *  - Encoge la Zona Azul al hacer scroll (fallback si no hay `animation-timeline: scroll()`).
  *  - Genera hasta 14 partículas ambientales sutiles en la portada.
- *  - Animación count-up breve (~450 ms) para métricas clave respetando `prefers-reduced-motion`.
+ *  - Animación count-up breve (~950 ms) para métricas clave respetando `prefers-reduced-motion`.
  */
 
 function clamp(val, min, max) {
@@ -51,7 +53,16 @@ export function initAtmosphere() {
       },
       { threshold: 0.01 }
     );
-    observer.observe(hero);
+    observer.observe(heroScene);
+
+    const stage = document.getElementById('podium-stage');
+    const podium = new IntersectionObserver(([entry]) => {
+      const crown = stage.querySelector('.champ-crown');
+      if (entry.intersectionRatio < 0.35 || !crown) return;
+      podium.disconnect();
+      launchCelebrationBurst({ originEl: crown, confettiCount: 42, sparkCount: 18, durationMs: 1900 });
+    }, { threshold: 0.35 });
+    if (stage) podium.observe(stage);
   }
 
   document.addEventListener('visibilitychange', () => {
@@ -61,17 +72,14 @@ export function initAtmosphere() {
 
   syncPlayState();
 
-  const supportsScrollTimeline =
-    typeof CSS !== 'undefined' &&
-    typeof CSS.supports === 'function' &&
-    CSS.supports('animation-timeline', 'scroll()');
-
-  if (backdrop && !supportsScrollTimeline) {
+  if (backdrop) {
     const reduceMotionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     let rafId = null;
 
     const updateZoneProgress = () => {
       rafId = null;
+      const fall = reduceMotionQuery?.matches ? 0 : clamp(window.scrollY / 380, 0, 1);
+      heroScene?.style.setProperty('--fall', fall.toFixed(3));
       if (reduceMotionQuery?.matches) {
         backdrop.style.setProperty('--bz-scroll-progress', '0.25');
         return;
@@ -89,6 +97,7 @@ export function initAtmosphere() {
 
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll, { passive: true });
+    if (typeof ResizeObserver === 'function') new ResizeObserver(onScroll).observe(document.body);
     reduceMotionQuery?.addEventListener?.('change', updateZoneProgress);
     updateZoneProgress();
   }
@@ -97,11 +106,11 @@ export function initAtmosphere() {
 }
 
 /**
- * Anima brevemente (~450 ms) valores numéricos marcados con `data-count-to`.
+ * Anima brevemente (~950 ms) valores numéricos marcados con `data-count-to`.
  */
-export function animateCountUp(root, durationMs = 450) {
+export function animateCountUp(root, durationMs = 950) {
   if (!root) return;
-  const targets = [...root.querySelectorAll('[data-count-to]')];
+  let targets = [...root.querySelectorAll('[data-count-to]')];
   if (targets.length === 0) return;
 
   const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -124,8 +133,15 @@ export function animateCountUp(root, durationMs = 450) {
     return;
   }
 
-  const start = performance.now();
+  let start;
+  const begin = () => {
+    targets = [...root.querySelectorAll("[data-count-to]")];
+    if (!targets.length) return;
+    start = performance.now();
+    window.requestAnimationFrame(step);
+  };
   const step = (now) => {
+    if (!targets[0].isConnected) return;
     const t = clamp((now - start) / durationMs, 0, 1);
     const eased = 1 - Math.pow(1 - t, 3);
     targets.forEach((el) => {
@@ -138,5 +154,11 @@ export function animateCountUp(root, durationMs = 450) {
       window.requestAnimationFrame(step);
     }
   };
-  window.requestAnimationFrame(step);
+  if (typeof IntersectionObserver !== 'function') return begin();
+  const visible = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return;
+    visible.disconnect();
+    begin();
+  });
+  visible.observe(root);
 }
