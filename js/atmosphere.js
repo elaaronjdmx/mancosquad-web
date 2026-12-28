@@ -1,9 +1,9 @@
 /**
- * Controlador de ambiente táctico PUBG (Fase 2):
- *  - Pausa las animaciones de la portada cuando `#top` sale de pantalla (IntersectionObserver).
- *  - Pausa las animaciones cuando la pestaña queda oculta (visibilitychange).
- *  - Fallback ligero en JS para encoger la Zona Azul al hacer scroll en navegadores
- *    sin soporte nativo para `animation-timeline: scroll()`.
+ * Controlador de ambiente cinematográfico táctico MANCOSQUAD 2.0:
+ *  - Pausa animaciones fuera de pantalla (`IntersectionObserver`) y en pestaña oculta (`visibilitychange`).
+ *  - Encoge la Zona Azul al hacer scroll (fallback si no hay `animation-timeline: scroll()`).
+ *  - Genera hasta 14 partículas ambientales sutiles en la portada.
+ *  - Animación count-up breve (~450 ms) para métricas clave respetando `prefers-reduced-motion`.
  */
 
 function clamp(val, min, max) {
@@ -11,20 +11,36 @@ function clamp(val, min, max) {
 }
 
 export function initAtmosphere() {
-  const hero = document.getElementById('top');
+  const hero = document.getElementById('view-inicio');
   const heroScene = document.getElementById('hero-scene');
   const backdrop = document.getElementById('pubg-backdrop');
+  const particlesLayer = document.getElementById('hero-particles');
+
+  // Partículas ambientales sutiles (máx. 14 nodos CSS)
+  if (particlesLayer && particlesLayer.childElementCount === 0) {
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < 12; i++) {
+      const p = document.createElement('span');
+      p.className = 'ambient-spark';
+      p.style.setProperty('--spark-x', `${(i * 8.3 + 4) % 96}%`);
+      p.style.setProperty('--spark-y', `${20 + ((i * 19) % 68)}%`);
+      p.style.setProperty('--spark-size', `${2 + (i % 3)}px`);
+      p.style.setProperty('--spark-delay', `${-(i * 1.1).toFixed(1)}s`);
+      p.style.setProperty('--spark-dur', `${7 + (i % 5) * 1.6}s`);
+      frag.appendChild(p);
+    }
+    particlesLayer.appendChild(frag);
+  }
 
   let heroVisible = true;
   let pageVisible = !document.hidden;
 
   const syncPlayState = () => {
-    const pauseHero = !heroVisible || !pageVisible;
+    const pauseHero = !heroVisible || !pageVisible || Boolean(hero?.hidden);
     heroScene?.classList.toggle('is-paused', pauseHero);
     backdrop?.classList.toggle('is-paused', !pageVisible);
   };
 
-  // 1. Pausar animaciones de portada cuando sale de pantalla
   if (hero && heroScene && typeof IntersectionObserver === 'function') {
     const observer = new IntersectionObserver(
       (entries) => {
@@ -38,102 +54,89 @@ export function initAtmosphere() {
     observer.observe(hero);
   }
 
-  // 2. Pausar cuando la pestaña no está activa
   document.addEventListener('visibilitychange', () => {
     pageVisible = !document.hidden;
     syncPlayState();
   });
 
   syncPlayState();
-  initScrollReveals();
 
-  // 3. Fallback de Zona Azul al hacer scroll solo si no hay `animation-timeline: scroll()`
   const supportsScrollTimeline =
     typeof CSS !== 'undefined' &&
     typeof CSS.supports === 'function' &&
     CSS.supports('animation-timeline', 'scroll()');
 
-  if (!backdrop || supportsScrollTimeline) {
-    return;
+  if (backdrop && !supportsScrollTimeline) {
+    const reduceMotionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    let rafId = null;
+
+    const updateZoneProgress = () => {
+      rafId = null;
+      if (reduceMotionQuery?.matches) {
+        backdrop.style.setProperty('--bz-scroll-progress', '0.25');
+        return;
+      }
+      const doc = document.documentElement;
+      const maxScroll = Math.max(1, doc.scrollHeight - window.innerHeight);
+      const progress = clamp(window.scrollY / maxScroll, 0, 1);
+      backdrop.style.setProperty('--bz-scroll-progress', progress.toFixed(4));
+    };
+
+    const onScroll = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(updateZoneProgress);
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    reduceMotionQuery?.addEventListener?.('change', updateZoneProgress);
+    updateZoneProgress();
   }
 
-  const reduceMotionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)');
-  let rafId = null;
-
-  const updateZoneProgress = () => {
-    rafId = null;
-    if (reduceMotionQuery?.matches) {
-      backdrop.style.setProperty('--bz-scroll-progress', '0.25');
-      return;
-    }
-    const doc = document.documentElement;
-    const maxScroll = Math.max(1, doc.scrollHeight - window.innerHeight);
-    const progress = clamp(window.scrollY / maxScroll, 0, 1);
-    backdrop.style.setProperty('--bz-scroll-progress', progress.toFixed(4));
-  };
-
-  const onScroll = () => {
-    if (rafId !== null) return;
-    rafId = window.requestAnimationFrame(updateZoneProgress);
-  };
-
-  window.addEventListener('scroll', onScroll, { passive: true });
-  window.addEventListener('resize', onScroll, { passive: true });
-  reduceMotionQuery?.addEventListener?.('change', updateZoneProgress);
-  updateZoneProgress();
+  return { syncPlayState };
 }
 
 /**
- * Transiciones suaves de entrada al hacer scroll entre secciones.
- * Respeta `prefers-reduced-motion: reduce` y nunca deja secciones ocultas.
+ * Anima brevemente (~450 ms) valores numéricos marcados con `data-count-to`.
  */
-export function initScrollReveals() {
+export function animateCountUp(root, durationMs = 450) {
+  if (!root) return;
+  const targets = [...root.querySelectorAll('[data-count-to]')];
+  if (targets.length === 0) return;
+
   const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  const sections = [...document.querySelectorAll('main .section')];
-  if (sections.length === 0 || reduceMotion || typeof IntersectionObserver !== 'function') {
+  const formatValue = (el, val) => {
+    const decimals = Number(el.dataset.countDecimals || 0);
+    const suffix = el.dataset.countSuffix || '';
+    const useLocale = el.dataset.countLocale === '1';
+    if (decimals > 0) {
+      return `${val.toFixed(decimals)}${suffix}`;
+    }
+    const rounded = Math.round(val);
+    return `${useLocale ? rounded.toLocaleString('es-MX') : String(rounded)}${suffix}`;
+  };
+
+  if (reduceMotion) {
+    targets.forEach((el) => {
+      const target = Number(el.dataset.countTo);
+      if (Number.isFinite(target)) el.textContent = formatValue(el, target);
+    });
     return;
   }
 
-  document.documentElement.classList.add('has-scroll-reveal');
-
-  // Revelar de inmediato cualquier sección que ya esté dentro o cerca del viewport inicial
-  const vh = window.innerHeight || 900;
-  sections.forEach((sec) => {
-    const rect = sec.getBoundingClientRect();
-    if (rect.top < vh * 1.1) {
-      sec.classList.add('is-revealed');
-    }
-  });
-
-  const observer = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('is-revealed');
-          observer.unobserve(entry.target);
-        }
-      });
-    },
-    { threshold: 0.01, rootMargin: '0px 0px 100px 0px' }
-  );
-
-  sections.forEach((sec) => {
-    if (!sec.classList.contains('is-revealed')) {
-      observer.observe(sec);
-    }
-  });
-
-  const revealHashTarget = () => {
-    const id = window.location.hash.replace(/^#/, '');
-    if (!id) return;
-    const targetIdx = sections.findIndex((s) => s.id === id);
-    if (targetIdx === -1) return;
-    for (let i = 0; i <= targetIdx; i++) {
-      sections[i].classList.add('is-revealed');
-      observer.unobserve(sections[i]);
+  const start = performance.now();
+  const step = (now) => {
+    const t = clamp((now - start) / durationMs, 0, 1);
+    const eased = 1 - Math.pow(1 - t, 3);
+    targets.forEach((el) => {
+      const target = Number(el.dataset.countTo);
+      if (Number.isFinite(target)) {
+        el.textContent = formatValue(el, target * eased);
+      }
+    });
+    if (t < 1) {
+      window.requestAnimationFrame(step);
     }
   };
-
-  window.addEventListener('hashchange', revealHashTarget);
-  revealHashTarget();
+  window.requestAnimationFrame(step);
 }

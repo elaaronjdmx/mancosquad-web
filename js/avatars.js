@@ -125,11 +125,16 @@ function escapeAttr(str) {
  * Genera el HTML del avatar circular para un jugador.
  * Usa recorte de la foto grupal si está disponible, o emblema SVG táctico con iniciales.
  */
-export function renderAvatarHtml(gamertag, { size = 'md', tier = 'Gold', showRing = true } = {}) {
+export function renderAvatarHtml(
+  gamertag,
+  { size = 'md', tier = 'Gold', showRing = true, clickable = false } = {}
+) {
   const member = getMemberByGamertag(gamertag);
   const tierMeta = TIER_META[tier] || TIER_META.Silver;
   const ringStyle = showRing ? `--avatar-ring: ${tierMeta.color};` : '';
   const sizeClass = `avatar--${size}`;
+  const clickClass = clickable ? 'avatar--clickable' : '';
+  const clickAttr = clickable ? ` data-open-profile="${escapeAttr(member.gamertag)}"` : '';
   const label = escapeAttr(`${member.nickname} (${member.gamertag})`);
 
   if (activePhotoUrl) {
@@ -139,11 +144,12 @@ export function renderAvatarHtml(gamertag, { size = 'md', tier = 'Gold', showRin
     const safeUrl = activePhotoUrl.replace(/'/g, '%27');
     return `
       <span
-        class="avatar ${sizeClass} avatar--photo"
+        class="avatar ${sizeClass} avatar--photo ${clickClass}"
         style="${ringStyle} background-image: url('${safeUrl}'); background-size: ${bgSize} auto; background-position: ${bgPos};"
-        role="img"
-        aria-label="${label}"
-        title="${label}"
+        role="${clickable ? 'button' : 'img'}"
+        ${clickable ? 'tabindex="0"' : ''}
+        aria-label="${clickable ? `Ver expediente de ${label}` : label}"
+        title="${label}"${clickAttr}
       ></span>
     `;
   }
@@ -151,9 +157,10 @@ export function renderAvatarHtml(gamertag, { size = 'md', tier = 'Gold', showRin
   if (member.avatarPath) {
     return `
       <span
-        class="avatar ${sizeClass} avatar--img"
+        class="avatar ${sizeClass} avatar--img ${clickClass}"
         style="${ringStyle}"
-        title="${label}"
+        title="${label}"${clickAttr}
+        ${clickable ? `role="button" tabindex="0" aria-label="Ver expediente de ${label}"` : ''}
       >
         <img
           src="${escapeAttr(member.avatarPath)}"
@@ -170,11 +177,12 @@ export function renderAvatarHtml(gamertag, { size = 'md', tier = 'Gold', showRin
   // Fallback SVG táctico circular con iniciales y micro-casco sutil
   return `
     <span
-      class="avatar ${sizeClass} avatar--emblem"
+      class="avatar ${sizeClass} avatar--emblem ${clickClass}"
       style="${ringStyle} --avatar-accent: ${member.chartColor};"
-      role="img"
-      aria-label="${label}"
-      title="${label}"
+      role="${clickable ? 'button' : 'img'}"
+      ${clickable ? 'tabindex="0"' : ''}
+      aria-label="${clickable ? `Ver expediente de ${label}` : label}"
+      title="${label}"${clickAttr}
     >
       <svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true" focusable="false">
         <defs>

@@ -2,13 +2,13 @@
 <html lang="es">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="dark" />
     <meta
       name="description"
-      content="MANCOSQUAD — Estadísticas Ranked Squad TPP de PUBG: BATTLEGROUNDS en Xbox. Hasta el último círculo."
+      content="MANCOSQUAD 2.0 — Estadísticas Ranked Squad TPP de PUBG: BATTLEGROUNDS en Xbox. Hasta el último círculo."
     />
-    <title>MANCOSQUAD · PUBG Xbox Ranked Stats</title>
+    <title>MANCOSQUAD 2.0 · PUBG Xbox Ranked Stats</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -16,16 +16,13 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="css/styles.css" />
-    <link
-      rel="icon"
-      type="image/svg+xml"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1426'/%3E%3Cpath d='M16 32c0-11 7.2-18 16-18s16 7 16 18v10l-5 8H21l-5-8V32z' fill='%231c2b45' stroke='%23d4af37' stroke-width='3'/%3E%3Crect x='20' y='28' width='24' height='9' rx='2' fill='%23060c17' stroke='%2338bdf8' stroke-width='2'/%3E%3C/svg%3E"
-    />
+    <link rel="stylesheet" href="css/v2.css" />
+    <link rel="icon" type="image/png" href="assets/mancosquad-logo.png" />
   </head>
   <body>
     <a class="skip-link" href="#contenido-principal">Saltar al contenido principal</a>
 
-    <!-- Decoración atmosférica original: mapa táctico + Zona Azul cerrándose al scroll -->
+    <!-- Atmósfera táctica global: cuadrícula, curvas topográficas y Zona Azul al scroll -->
     <div class="pubg-backdrop" id="pubg-backdrop" aria-hidden="true">
       <div class="map-grid-layer">
         <svg class="map-topo-svg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" focusable="false">
@@ -43,39 +40,33 @@
           <span>A1</span><span>B2</span><span>C3</span><span>D4</span>
         </div>
       </div>
-
       <div class="blue-zone-stage">
         <div class="safe-zone-ring"></div>
         <div class="blue-zone-ring"></div>
       </div>
     </div>
 
-    <!-- Barra de navegación superior -->
+    <!-- Barra superior sticky -->
     <header class="topbar">
       <div class="container topbar-inner">
-        <a class="brand-mini" href="#top" aria-label="MANCOSQUAD inicio">
-          <!-- Emblema Casco Nivel 3 -->
-          <svg class="helmet-mark" viewBox="0 0 40 40" width="28" height="28" aria-hidden="true" focusable="false">
-            <path
-              d="M9 20c0-8 4.9-13 11-13s11 5 11 13v7l-3.5 6h-15L9 27v-7z"
-              fill="#14223a"
-              stroke="#d4af37"
-              stroke-width="2"
-            />
-            <path d="M12 18h16v6H12z" fill="#060c17" stroke="#38bdf8" stroke-width="1.3" />
-            <line x1="20" y1="7" x2="20" y2="18" stroke="#d4af37" stroke-opacity="0.45" stroke-width="1.2" />
-            <path d="M15 28h10" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round" />
-          </svg>
+        <a class="brand-mini" href="#inicio" aria-label="MANCOSQUAD inicio">
+          <img
+            src="assets/mancosquad-logo.png"
+            alt=""
+            width="34"
+            height="34"
+            class="brand-logo-img"
+            decoding="async"
+          />
           <span class="brand-mini-name">MANCOSQUAD</span>
         </a>
 
-        <nav class="topbar-nav" aria-label="Secciones del clan">
-          <a href="#rankings">Rankings</a>
-          <a href="#divisiones">Rangos</a>
-          <a href="#duelo">Duelo</a>
-          <a href="#tabla-completa">Estadísticas</a>
-          <a href="#evolucion">Semana</a>
-          <a href="#destacados">Premios</a>
+        <nav class="topbar-nav" aria-label="Vistas principales">
+          <a href="#inicio" data-nav-view="inicio">Inicio</a>
+          <a href="#cartas" data-nav-view="cartas">Cartas</a>
+          <a href="#duelo" data-nav-view="duelo">Duelo</a>
+          <a href="#stats" data-nav-view="stats">Stats</a>
+          <a href="#premios" data-nav-view="premios">Premios</a>
         </nav>
 
         <div class="topbar-actions">
@@ -90,541 +81,478 @@
             <span class="sound-label">Sonido</span>
           </button>
           <button type="button" class="btn btn--ghost btn--sm" data-open-avatars data-admin-only hidden>
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <rect x="3" y="3" width="18" height="18" rx="2" />
-              <circle cx="9" cy="9" r="2" />
-              <path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21" />
-            </svg>
-            <span>Foto del clan</span>
+            Foto del clan
           </button>
           <button type="button" class="btn btn--ghost btn--sm" data-open-endpoint data-admin-only hidden>
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-            </svg>
-            <span>Conectar Sheet</span>
+            Conectar Sheet
           </button>
         </div>
       </div>
     </header>
 
-    <main id="contenido-principal">
-      <!-- 1. HERO / ENCABEZADO -->
-      <section class="hero" id="top" tabindex="-1" aria-labelledby="hero-title">
-        <!-- Escena táctica original PUBG detrás del contenido (no tapa texto ni intercepta toques) -->
-        <div class="hero-scene" id="hero-scene" aria-hidden="true">
-          <!-- Avión táctico cruzando el cielo -->
-          <div class="hero-plane">
-            <svg viewBox="0 0 200 56" width="168" height="47" focusable="false">
-              <defs>
-                <linearGradient id="plane-trail" x1="0%" y1="50%" x2="100%" y2="50%">
-                  <stop offset="0%" stop-color="#e2e8f0" stop-opacity="0" />
-                  <stop offset="100%" stop-color="#e2e8f0" stop-opacity="0.32" />
-                </linearGradient>
-              </defs>
-              <line x1="0" y1="24" x2="96" y2="24" stroke="url(#plane-trail)" stroke-width="2" stroke-linecap="round" />
-              <line x1="12" y1="32" x2="98" y2="32" stroke="url(#plane-trail)" stroke-width="1.5" stroke-linecap="round" />
-              <!-- Fuselaje de avión de carga táctico (4 motores) -->
-              <path d="M98 28 L122 25 L168 25 C177 25 184 27 188 29 C184 32 176 33 166 33 L116 33 L100 31 Z" fill="#1e3152" stroke="#5b7aa8" stroke-width="1" />
-              <!-- Cola vertical y horizontal -->
-              <path d="M100 28 L94 16 L104 16 L112 26 Z" fill="#182742" stroke="#5b7aa8" stroke-width="0.9" />
-              <path d="M96 29 L88 32 L106 31 Z" fill="#253b61" />
-              <!-- Ala principal y hélices -->
-              <path d="M132 27 L146 14 L154 14 L148 27 Z" fill="#253b61" stroke="#6d8fbe" stroke-width="0.9" />
-              <path d="M130 31 L142 44 L152 44 L148 31 Z" fill="#253b61" stroke="#6d8fbe" stroke-width="0.9" />
-              <rect x="139" y="19" width="7" height="2.4" rx="1" fill="#d4af37" opacity="0.7" />
-              <rect x="139" y="36" width="7" height="2.4" rx="1" fill="#d4af37" opacity="0.7" />
-              <!-- Cabina y luz de navegación -->
-              <path d="M174 26.5 L181 27.5 L179 29 L174 28.5 Z" fill="#38bdf8" opacity="0.75" />
-              <circle cx="187" cy="29" r="1.8" fill="#f2cf66" />
-              <circle cx="149" cy="44" r="1.6" fill="#fb7185" opacity="0.85" />
-            </svg>
-          </div>
+    <!-- Live region persistente y vacía inicialmente para accesibilidad -->
+    <p id="app-status" class="sr-only" role="status" aria-live="polite"></p>
 
-          <!-- Airdrop #1 cayendo en paracaídas -->
-          <div class="hero-airdrop hero-airdrop--1">
-            <svg viewBox="0 0 84 116" width="66" height="92" focusable="false">
-              <!-- Cúpula de paracaídas (3 paneles) -->
-              <path d="M8 38 C8 12, 76 12, 76 38 Q64 33, 54 38 Q42 32, 30 38 Q18 33, 8 38 Z" fill="#e2e8f0" fill-opacity="0.82" stroke="#94a3b8" stroke-width="1" />
-              <path d="M29 37 C29 19, 42 15, 42 15 C42 15, 55 19, 55 37 Q42 32, 29 37 Z" fill="#b91c1c" fill-opacity="0.82" />
-              <!-- Cuerdas -->
-              <g stroke="#cbd5e1" stroke-opacity="0.55" stroke-width="1">
-                <line x1="12" y1="37" x2="31" y2="78" />
-                <line x1="29" y1="37" x2="34" y2="78" />
-                <line x1="55" y1="37" x2="50" y2="78" />
-                <line x1="72" y1="37" x2="53" y2="78" />
-              </g>
-              <!-- Caja Airdrop clásica (rojo + azul + broche dorado) -->
-              <rect x="27" y="77" width="30" height="24" rx="3" fill="#1d4ed8" stroke="#f2cf66" stroke-width="1.4" />
-              <rect x="27" y="77" width="30" height="8" rx="2" fill="#dc2626" />
-              <line x1="42" y1="77" x2="42" y2="101" stroke="#f2cf66" stroke-width="1.6" />
-              <rect x="38" y="86" width="8" height="5" rx="1" fill="#f2cf66" />
-            </svg>
-          </div>
+    <main id="contenido-principal" class="spa-main">
+      <!-- Aviso offline neutral (solo se muestra cuando falla conexión sin caché real previo) -->
+      <div class="container offline-banner-wrap">
+        <aside class="offline-banner" id="offline-banner" hidden>
+          <span aria-hidden="true">📡</span>
+          <span id="offline-banner-text">Sin conexión — mostrando respaldo local.</span>
+        </aside>
+      </div>
 
-          <!-- Airdrop #2 lejano y más pequeño -->
-          <div class="hero-airdrop hero-airdrop--2">
-            <svg viewBox="0 0 84 116" width="44" height="62" focusable="false">
-              <path d="M8 38 C8 12, 76 12, 76 38 Q64 33, 54 38 Q42 32, 30 38 Q18 33, 8 38 Z" fill="#cbd5e1" fill-opacity="0.65" />
-              <path d="M29 37 C29 19, 42 15, 42 15 C42 15, 55 19, 55 37 Q42 32, 29 37 Z" fill="#991b1b" fill-opacity="0.7" />
-              <g stroke="#94a3b8" stroke-opacity="0.5" stroke-width="1">
-                <line x1="12" y1="37" x2="31" y2="78" />
-                <line x1="72" y1="37" x2="53" y2="78" />
-              </g>
-              <rect x="29" y="77" width="26" height="21" rx="2.5" fill="#1e40af" stroke="#d4af37" stroke-width="1.2" />
-              <rect x="29" y="77" width="26" height="7" rx="2" fill="#b91c1c" />
-            </svg>
-          </div>
-
-          <!-- Humo rojo de bengala elevándose desde el flanco derecho -->
-          <div class="hero-smoke">
-            <span class="smoke-flare"></span>
-            <span class="smoke-puff smoke-puff--1"></span>
-            <span class="smoke-puff smoke-puff--2"></span>
-            <span class="smoke-puff smoke-puff--3"></span>
-          </div>
-
-          <!-- Siluetas de montañas en 2 capas con torre de radar sutil -->
-          <svg class="hero-mountains" viewBox="0 0 1440 240" preserveAspectRatio="none" focusable="false">
-            <defs>
-              <linearGradient id="mtn-far" x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stop-color="#1e3152" stop-opacity="0.75" />
-                <stop offset="100%" stop-color="#0b1426" stop-opacity="0.95" />
-              </linearGradient>
-              <linearGradient id="mtn-near" x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stop-color="#101e36" stop-opacity="0.92" />
-                <stop offset="100%" stop-color="#060c17" stop-opacity="1" />
-              </linearGradient>
-            </defs>
-            <!-- Cordillera lejana -->
-            <path
-              d="M0 185 L120 132 L215 154 L350 96 L480 145 L610 108 L745 148 L890 88 L1035 126 L1160 66 L1285 118 L1380 82 L1440 108 L1440 240 L0 240 Z"
-              fill="url(#mtn-far)"
+      <!-- ================================================================
+           VISTA 1: INICIO (Portada cinematográfica + 7 integrantes + KPIs + NEWS + Podio)
+           ================================================================ -->
+      <section class="app-view" id="view-inicio" data-view="inicio">
+        <div class="hero hero--v2">
+          <div class="hero-scene" id="hero-scene" aria-hidden="true">
+            <img
+              src="assets/hero-battlefield.jpg"
+              alt=""
+              width="1600"
+              height="900"
+              fetchpriority="high"
+              decoding="async"
+              class="hero-backdrop-img"
             />
-            <!-- Antena/torre de vigilancia sutil en la cresta -->
-            <g stroke="#d4af37" stroke-opacity="0.38" stroke-width="1.3" fill="none">
-              <line x1="1160" y1="66" x2="1160" y2="38" />
-              <line x1="1152" y1="54" x2="1168" y2="54" />
-              <circle cx="1160" cy="36" r="2" fill="#f2cf66" stroke="none" opacity="0.75" />
-            </g>
-            <!-- Sierra frontal con borde superior sutil dorado -->
-            <path
-              d="M0 205 L180 162 L320 190 L510 138 L660 176 L830 130 L990 170 L1125 124 L1255 156 L1365 116 L1440 142 L1440 240 L0 240 Z"
-              fill="url(#mtn-near)"
-              stroke="#d4af37"
-              stroke-opacity="0.14"
-              stroke-width="1.2"
-            />
-          </svg>
-
-          <!-- Velo protector para garantizar alto contraste detrás del texto -->
-          <div class="hero-scrim"></div>
-        </div>
-
-        <div class="container hero-inner">
-          <div class="hero-main">
-            <div class="hero-badges">
-              <span class="season-badge">
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                  <circle cx="12" cy="12" r="9" />
-                  <circle cx="12" cy="12" r="4" />
-                  <line x1="12" y1="2" x2="12" y2="6" />
-                  <line x1="12" y1="18" x2="12" y2="22" />
-                </svg>
-                <span id="hero-season">Temporada 44 • Squad TPP • Xbox</span>
-              </span>
-              <span id="source-status-badge" class="status-pill status-pill--demo">
-                <span class="status-dot" aria-hidden="true"></span>
-                <span>Modo demostración</span>
-              </span>
+            <div class="hero-plane hero-plane--v2">
+              <svg viewBox="0 0 200 56" width="168" height="47" focusable="false">
+                <defs>
+                  <linearGradient id="plane-trail" x1="0%" y1="50%" x2="100%" y2="50%">
+                    <stop offset="0%" stop-color="#e2e8f0" stop-opacity="0" />
+                    <stop offset="100%" stop-color="#e2e8f0" stop-opacity="0.34" />
+                  </linearGradient>
+                </defs>
+                <line x1="0" y1="24" x2="96" y2="24" stroke="url(#plane-trail)" stroke-width="2" stroke-linecap="round" />
+                <line x1="12" y1="32" x2="98" y2="32" stroke="url(#plane-trail)" stroke-width="1.5" stroke-linecap="round" />
+                <path d="M98 28 L122 25 L168 25 C177 25 184 27 188 29 C184 32 176 33 166 33 L116 33 L100 31 Z" fill="#1e3152" stroke="#5b7aa8" stroke-width="1" />
+                <path d="M100 28 L94 16 L104 16 L112 26 Z" fill="#182742" stroke="#5b7aa8" stroke-width="0.9" />
+                <path d="M132 27 L146 14 L154 14 L148 27 Z" fill="#253b61" stroke="#6d8fbe" stroke-width="0.9" />
+                <path d="M130 31 L142 44 L152 44 L148 31 Z" fill="#253b61" stroke="#6d8fbe" stroke-width="0.9" />
+                <circle cx="187" cy="29" r="1.8" fill="#f2cf66" />
+              </svg>
             </div>
+            <div class="hero-smoke">
+              <span class="smoke-flare"></span>
+              <span class="smoke-puff smoke-puff--1"></span>
+              <span class="smoke-puff smoke-puff--2"></span>
+              <span class="smoke-puff smoke-puff--3"></span>
+            </div>
+            <div class="hero-particles" id="hero-particles"></div>
+            <div class="hero-scrim hero-scrim--v2"></div>
+          </div>
 
-            <div class="hero-title-row">
-              <button
-                type="button"
-                id="hero-crest-trigger"
-                class="hero-crest"
-                aria-label="Emblema MANCOSQUAD"
-              >
-                <!-- Emblema táctico Casco Nivel 3 + círculo de zona azul -->
-                <svg viewBox="0 0 88 88" width="76" height="76" aria-hidden="true" focusable="false">
-                  <circle cx="44" cy="44" r="40" fill="#0b1426" stroke="#d4af37" stroke-width="2" />
-                  <circle cx="44" cy="44" r="34" fill="none" stroke="#38bdf8" stroke-opacity="0.38" stroke-dasharray="6 4" stroke-width="1.5" />
-                  <path
-                    d="M22 44c0-15.5 9.8-25 22-25s22 9.5 22 25v14l-7 11H29l-7-11V44z"
-                    fill="#162540"
-                    stroke="#d4af37"
-                    stroke-width="2.4"
-                  />
-                  <path d="M27 38h34v12H27z" fill="#060c17" stroke="#38bdf8" stroke-width="2" />
-                  <path d="M31 44h26" stroke="#38bdf8" stroke-opacity="0.35" stroke-width="1.2" />
-                  <path d="M44 19v19" stroke="#d4af37" stroke-opacity="0.55" stroke-width="1.8" />
-                  <path d="M34 58h20" stroke="#94a3b8" stroke-width="2.2" stroke-linecap="round" />
-                  <circle cx="44" cy="64" r="2" fill="#d4af37" />
-                </svg>
-              </button>
-              <div>
-                <p class="hero-eyebrow">PUBG: BATTLEGROUNDS · XBOX CLAN</p>
-                <h1 id="hero-title">MANCOSQUAD</h1>
-                <p class="hero-motto">“Hasta el último círculo”</p>
+          <div class="container hero-inner hero-inner--v2">
+            <div class="hero-top-grid">
+              <div class="hero-main">
+                <div class="hero-badges">
+                  <span class="season-badge">
+                    <span id="hero-season">Temporada 44 • Squad TPP • Xbox</span>
+                  </span>
+                  <span id="source-status-badge" class="status-pill status-pill--sync">
+                    <span class="status-dot" aria-hidden="true"></span>
+                    <span>Cargando…</span>
+                  </span>
+                </div>
+
+                <div class="hero-title-row">
+                  <button
+                    type="button"
+                    id="hero-crest-trigger"
+                    class="hero-crest hero-crest--v2"
+                    aria-label="Emblema MANCOSQUAD"
+                  >
+                    <img
+                      src="assets/mancosquad-logo.png"
+                      alt="Emblema MANCOSQUAD"
+                      width="84"
+                      height="84"
+                      decoding="async"
+                    />
+                  </button>
+                  <div>
+                    <p class="hero-eyebrow">PUBG: BATTLEGROUNDS · XBOX CLAN</p>
+                    <h1 id="hero-title" data-view-heading tabindex="-1">MANCOSQUAD</h1>
+                    <p class="hero-motto">“Hasta el último círculo”</p>
+                  </div>
+                </div>
+
+                <div class="hero-controls">
+                  <div class="hero-sync-group">
+                    <div class="hero-updated">
+                      <span>Último corte</span>
+                      <strong id="hero-updated">—</strong>
+                    </div>
+                    <button
+                      type="button"
+                      class="icon-btn icon-btn--refresh"
+                      id="refresh-btn"
+                      aria-label="Actualizar datos en vivo"
+                      title="Actualizar datos en vivo"
+                    >
+                      <svg class="icon-spin" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true">
+                        <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+                        <polyline points="21 3 21 9 15 9" />
+                      </svg>
+                    </button>
+                  </div>
+                  <div class="hero-quick-links">
+                    <a href="#cartas" class="btn btn--secondary btn--sm">Cartas UT</a>
+                    <a href="#duelo" class="btn btn--ghost btn--sm">Duelo 1v1</a>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Formación de temporada: los 7 integrantes reunidos -->
+              <div class="hero-squad-panel tac-panel" aria-label="Integrantes del clan">
+                <div class="hero-squad-head">
+                  <span class="hero-squad-eyebrow">Escuadrón oficial · 7 integrantes</span>
+                  <span class="hero-squad-hint">Toca para abrir expediente</span>
+                </div>
+                <div class="hero-squad-showcase" id="hero-squad-showcase"></div>
               </div>
             </div>
 
-            <div class="hero-controls">
-              <div class="hero-sync-group">
-                <div class="hero-updated">
-                  <span>Última actualización</span>
-                  <strong id="hero-updated">2026-12-21 08:00</strong>
-                </div>
-                <button
-                  type="button"
-                  class="icon-btn icon-btn--refresh"
-                  id="refresh-btn"
-                  aria-label="Actualizar datos"
-                  title="Actualizar datos"
-                >
-                  <svg class="icon-spin" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true">
-                    <path d="M21 12a9 9 0 1 1-2.64-6.36" />
-                    <polyline points="21 3 21 9 15 9" />
-                  </svg>
+            <!-- KPIs globales -->
+            <div class="hero-kpis hero-kpis--v2" id="hero-kpis" aria-label="Resumen global del escuadrón"></div>
+
+            <!-- Banner Winner Winner Chicken Dinner -->
+            <div id="chicken-dinner-banner" class="chicken-banner" hidden></div>
+          </div>
+        </div>
+
+        <div class="container view-section-stack">
+          <!-- MANCOSQUAD NEWS -->
+          <section class="tac-panel news-card" aria-labelledby="news-heading">
+            <header class="news-header">
+              <div>
+                <p class="section-eyebrow">Boletín automático del clan</p>
+                <h2 id="news-heading">📰 MANCOSQUAD NEWS</h2>
+              </div>
+              <div class="news-actions">
+                <span class="news-period-badge" id="news-period-badge">—</span>
+                <button type="button" class="btn btn--secondary btn--sm" data-copy-news>
+                  📋 Copiar para WhatsApp
                 </button>
               </div>
-              <button type="button" class="btn btn--secondary" data-open-endpoint data-admin-only hidden>
-                Conectar Google Sheet
-              </button>
+            </header>
+            <div id="clan-news-body" class="news-body"></div>
+          </section>
+
+          <!-- Podio Top 3 + #4–#7 -->
+          <section class="tac-panel podium-panel" aria-labelledby="rankings-heading">
+            <div class="section-header section-header--compact">
+              <div>
+                <p class="section-eyebrow">Clasificación de combate</p>
+                <h2 id="rankings-heading">Podio del escuadrón</h2>
+              </div>
+              <div class="podium-tabs" role="tablist" aria-label="Ordenar podio por métrica">
+                <button type="button" role="tab" class="metric-tab is-active" data-podium-metric="kda" aria-selected="true">KDA</button>
+                <button type="button" role="tab" class="metric-tab" data-podium-metric="wins" aria-selected="false">Wins</button>
+                <button type="button" role="tab" class="metric-tab" data-podium-metric="avgDamage" aria-selected="false">Daño</button>
+                <button type="button" role="tab" class="metric-tab" data-podium-metric="rp" aria-selected="false">RP</button>
+              </div>
             </div>
-
-            <p id="app-status" class="sr-only" role="status" aria-live="polite"></p>
-          </div>
-
-          <aside class="demo-banner" id="demo-banner" hidden>
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <circle cx="12" cy="12" r="10" />
-              <line x1="12" y1="8" x2="12" y2="12" />
-              <line x1="12" y1="16" x2="12.01" y2="16" />
-            </svg>
-            <div>
-              <strong>Mostrando datos de respaldo (2026-12-16 real + 2026-12-21 demo).</strong>
-              <span>
-                Publica el <code>doGet()</code> de <code>apps-script/pubg_clan_apps_script.gs</code> y pega la URL <code>/exec</code> en
-                <button type="button" class="inline-link-btn" data-open-endpoint>Conectar Google Sheet</button>
-                para leer tu hoja en vivo.
-              </span>
-            </div>
-          </aside>
-
-          <!-- KPIs globales -->
-          <div class="hero-kpis" id="hero-kpis" aria-label="Resumen global del escuadrón"></div>
-
-          <!-- Banner Winner Winner Chicken Dinner (solo cuando alguien suma wins) -->
-          <div id="chicken-dinner-banner" class="chicken-banner" hidden></div>
-        </div>
-      </section>
-
-      <!-- 2. PODIO ANIMADO TOP 3 + #4–#7 -->
-      <section class="section" id="rankings" tabindex="-1" aria-labelledby="rankings-heading">
-        <div class="container">
-          <div class="section-header">
-            <div>
-              <p class="section-eyebrow">Clasificación de combate</p>
-              <h2 id="rankings-heading">Podio del escuadrón</h2>
-            </div>
-            <div class="podium-tabs" role="tablist" aria-label="Ordenar podio por métrica">
-              <button type="button" role="tab" class="metric-tab is-active" data-podium-metric="kda" aria-selected="true">KDA</button>
-              <button type="button" role="tab" class="metric-tab" data-podium-metric="wins" aria-selected="false">Wins</button>
-              <button type="button" role="tab" class="metric-tab" data-podium-metric="avgDamage" aria-selected="false">Daño</button>
-              <button type="button" role="tab" class="metric-tab" data-podium-metric="rp" aria-selected="false">RP</button>
-            </div>
-          </div>
-
-          <div class="panel podium-panel">
             <div class="podium-stage" id="podium-stage"></div>
             <ol class="rank-list podium-rest-list" id="podium-rest-list" aria-label="Posiciones 4 a 7"></ol>
-          </div>
-          <p class="podium-footnote">Fórmula oficial KDA: <code>(Kills + Assists) / Deaths</code>.</p>
+            <p class="podium-footnote">Fórmula oficial KDA: <code>(Kills + Assists) / Deaths</code>. Los Wins del clan muestran victorias individuales acumuladas.</p>
+          </section>
         </div>
       </section>
 
-      <!-- 3. CARTAS COLECCIONABLES POR RANKED TIER -->
-      <section class="section" id="divisiones" tabindex="-1" aria-labelledby="divisiones-heading">
-        <div class="container">
+      <!-- ================================================================
+           VISTA 2: CARTAS ULTIMATE TEAM
+           ================================================================ -->
+      <section class="app-view" id="view-cartas" data-view="cartas" hidden>
+        <div class="container view-container">
           <div class="section-header">
             <div>
-              <p class="section-eyebrow">Cartas coleccionables · Toca para voltear</p>
-              <h2 id="divisiones-heading">Ranked Tier actual</h2>
+              <p class="section-eyebrow">Ultimate Team · Valoración 0–99</p>
+              <h1 class="view-title" data-view-heading tabindex="-1">Cartas del Escuadrón</h1>
+              <p class="section-desc">Pasa el cursor o voltea cada carta para ver su desglose completo, expediente o PNG para WhatsApp.</p>
             </div>
-            <p class="section-desc">
-              Los rangos reflejan exactamente lo reportado por la API oficial de PUBG (KRAFTON). Voltea cualquier carta para ver todo y compartirla en WhatsApp.
-            </p>
+            <button type="button" class="btn btn--ghost btn--sm" data-open-squad-photo>
+              🖼️ Ver foto grupal original
+            </button>
           </div>
 
-          <div class="tier-grid" id="tier-grid"></div>
+          <div class="ut-toolbar tac-panel">
+            <label class="select-field">
+              <span>Ordenar por</span>
+              <select id="card-sort-select" data-card-sort>
+                <option value="ovr">OVR (Mayor → Menor)</option>
+                <option value="rp">RP</option>
+                <option value="kda">KDA</option>
+                <option value="photo">Orden de foto grupal</option>
+              </select>
+            </label>
+            <div class="filter-chips" role="group" aria-label="Filtrar por división">
+              <button type="button" class="filter-chip is-active" data-card-tier="all" aria-pressed="true">Todos</button>
+              <button type="button" class="filter-chip" data-card-tier="Platinum" aria-pressed="false">Platinum</button>
+              <button type="button" class="filter-chip" data-card-tier="Gold" aria-pressed="false">Gold</button>
+              <button type="button" class="filter-chip" data-card-tier="Silver" aria-pressed="false">Silver</button>
+              <button type="button" class="filter-chip" data-card-tier="Bronze" aria-pressed="false">Bronze</button>
+            </div>
+          </div>
+
+          <div class="ut-grid" id="ut-cards-grid"></div>
+          <p class="view-note">
+            * El 6.º atributo temporal es <code>RNK</code> (Rango/RP). <code>AIM</code> (precisión/headshots) llegará en Fase 2 junto con las estadísticas por partida.
+          </p>
         </div>
       </section>
 
-      <!-- NUEVO: DUELO 1 VS 1 -->
-      <section class="section" id="duelo" tabindex="-1" aria-labelledby="duelo-heading">
-        <div class="container">
+      <!-- ================================================================
+           VISTA 3: DUELO 1 VS 1 AVANZADO
+           ================================================================ -->
+      <section class="app-view" id="view-duelo" data-view="duelo" hidden>
+        <div class="container view-container">
           <div class="section-header">
             <div>
-              <p class="section-eyebrow">Cara a cara</p>
-              <h2 id="duelo-heading">Duelo 1 vs 1</h2>
+              <p class="section-eyebrow">Cara a cara · Rojo vs Azul</p>
+              <h1 class="view-title" data-view-heading tabindex="-1">Duelo 1 vs 1</h1>
+              <p class="section-desc">Compara radar de atributos, superioridad ponderada y veredicto automático con carrilla.</p>
             </div>
-            <p class="section-desc">Elige dos jugadores del clan y compara sus stats reales.</p>
+            <button type="button" class="btn btn--secondary btn--sm" id="duel-share-btn">
+              📲 Compartir resultado (PNG)
+            </button>
           </div>
 
-          <div class="panel duel-panel">
+          <div class="tac-panel duel-panel duel-panel--v2">
             <div class="duel-controls">
-              <label class="select-field duel-select-field">
-                <span>Jugador A</span>
+              <label class="select-field duel-select-field duel-select--a">
+                <span>Esquina Roja (A)</span>
                 <select id="duel-player-a"></select>
               </label>
               <div class="duel-action-btns">
                 <button type="button" class="btn btn--secondary" id="duel-swap-btn" aria-label="Intercambiar jugadores">⇄</button>
-                <button type="button" class="btn btn--ghost" id="duel-random-btn">Aleatorio</button>
+                <button type="button" class="btn btn--ghost" id="duel-random-btn">🎲 Aleatorio</button>
               </div>
-              <label class="select-field duel-select-field">
-                <span>Jugador B</span>
+              <label class="select-field duel-select-field duel-select--b">
+                <span>Esquina Azul (B)</span>
                 <select id="duel-player-b"></select>
               </label>
             </div>
+
             <div id="duel-arena" class="duel-arena"></div>
           </div>
+
+          <section class="tac-panel duel-history-panel" aria-labelledby="duel-history-heading">
+            <div class="duel-history-head">
+              <h2 id="duel-history-heading">Historial de duelos recientes</h2>
+              <button type="button" class="btn btn--ghost btn--sm" id="duel-history-clear">Limpiar historial</button>
+            </div>
+            <div id="duel-history-list" class="duel-history-list"></div>
+          </section>
         </div>
       </section>
 
-      <!-- 4. TABLA COMPLETA DE ESTADÍSTICAS -->
-      <section class="section" id="tabla-completa" tabindex="-1" aria-labelledby="tabla-heading">
-        <div class="container">
+      <!-- ================================================================
+           VISTA 4: ESTADÍSTICAS (3 sub-pestañas: Tabla y Rangos / ¿Quién carga? / Evolución)
+           ================================================================ -->
+      <section class="app-view" id="view-stats" data-view="stats" hidden>
+        <div class="container view-container">
           <div class="section-header">
             <div>
-              <p class="section-eyebrow">Reporte detallado</p>
-              <h2 id="tabla-heading">Tabla completa de estadísticas</h2>
+              <p class="section-eyebrow">Analítica del escuadrón</p>
+              <h1 class="view-title" data-view-heading tabindex="-1">Estadísticas Avanzadas</h1>
             </div>
-            <p class="section-desc desktop-only-text">
-              Haz clic en cualquier encabezado para ordenar ascendente o descendente.
-            </p>
-            <p class="section-desc mobile-only-text">
-              Toca cada jugador para ver todas sus estadísticas.
-            </p>
-          </div>
-
-          <!-- Controles de ordenamiento móvil (< 768px) -->
-          <div class="mobile-sort-bar" id="mobile-sort-bar">
-            <label class="select-field mobile-sort-field">
-              <span>Ordenar por</span>
-              <select id="mobile-sort-select">
-                <option value="rp">RP</option>
-                <option value="kda">KDA</option>
-                <option value="wins">Wins</option>
-                <option value="avgDamage">Daño promedio</option>
-                <option value="winPct">Win %</option>
-                <option value="rounds">Partidas</option>
-                <option value="nickname">Jugador (A–Z)</option>
-              </select>
-            </label>
-            <button
-              type="button"
-              id="mobile-sort-dir-btn"
-              class="btn btn--secondary mobile-sort-dir-btn"
-              aria-pressed="false"
-            >
-              ↓ Mayor
-            </button>
-          </div>
-
-          <!-- Tarjetas expandibles en celular (< 768px) -->
-          <div class="mobile-cards-list" id="mobile-stats-cards" aria-label="Tarjetas expandibles de estadísticas por jugador"></div>
-
-          <!-- Tabla completa en escritorio (>= 768px) -->
-          <div class="panel table-panel desktop-table-wrap">
-            <p id="table-sort-status" class="sr-only" role="status"></p>
-            <div tabindex="0" role="region" aria-labelledby="full-stats-caption" class="table-wrapper">
-              <table id="full-stats-table" class="stats-table">
-                <caption id="full-stats-caption" class="sr-only">
-                  Estadísticas completas de Ranked Squad TPP para los 7 integrantes de MANCOSQUAD
-                </caption>
-                <thead>
-                  <tr>
-                    <th scope="col" data-col="player" data-type="text">
-                      <button type="button" commandfor="full-stats-table" command="--sort" aria-description="Ordenable">
-                        <span>Jugador</span>
-                        <span class="sort-icon" aria-hidden="true"></span>
-                      </button>
-                    </th>
-                    <th scope="col" data-col="rank" data-type="number">
-                      <button type="button" commandfor="full-stats-table" command="--sort" aria-description="Ordenable">
-                        <span>Rango</span>
-                        <span class="sort-icon" aria-hidden="true"></span>
-                      </button>
-                    </th>
-                    <th scope="col" class="num" data-col="rp" data-type="number" aria-sort="descending">
-                      <button type="button" commandfor="full-stats-table" command="--sort" aria-description="Ordenable">
-                        <span>RP</span>
-                        <span class="sort-icon" aria-hidden="true"></span>
-                      </button>
-                    </th>
-                    <th scope="col" class="num" data-col="rounds" data-type="number">
-                      <button type="button" commandfor="full-stats-table" command="--sort" aria-description="Ordenable">
-                        <span>Partidas</span>
-                        <span class="sort-icon" aria-hidden="true"></span>
-                      </button>
-                    </th>
-                    <th scope="col" class="num" data-col="kills" data-type="number">
-                      <button type="button" commandfor="full-stats-table" command="--sort" aria-description="Ordenable">
-                        <span>Kills</span>
-                        <span class="sort-icon" aria-hidden="true"></span>
-                      </button>
-                    </th>
-                    <th scope="col" class="num" data-col="deaths" data-type="number">
-                      <button type="button" commandfor="full-stats-table" command="--sort" aria-description="Ordenable">
-                        <span>Deaths</span>
-                        <span class="sort-icon" aria-hidden="true"></span>
-                      </button>
-                    </th>
-                    <th scope="col" class="num" data-col="assists" data-type="number">
-                      <button type="button" commandfor="full-stats-table" command="--sort" aria-description="Ordenable">
-                        <span>Assists</span>
-                        <span class="sort-icon" aria-hidden="true"></span>
-                      </button>
-                    </th>
-                    <th scope="col" class="num" data-col="wins" data-type="number">
-                      <button type="button" commandfor="full-stats-table" command="--sort" aria-description="Ordenable">
-                        <span>Wins</span>
-                        <span class="sort-icon" aria-hidden="true"></span>
-                      </button>
-                    </th>
-                    <th scope="col" class="num" data-col="winpct" data-type="number">
-                      <button type="button" commandfor="full-stats-table" command="--sort" aria-description="Ordenable">
-                        <span>Win %</span>
-                        <span class="sort-icon" aria-hidden="true"></span>
-                      </button>
-                    </th>
-                    <th scope="col" class="num" data-col="damage" data-type="number">
-                      <button type="button" commandfor="full-stats-table" command="--sort" aria-description="Ordenable">
-                        <span>Daño prom.</span>
-                        <span class="sort-icon" aria-hidden="true"></span>
-                      </button>
-                    </th>
-                    <th scope="col" class="num" data-col="kda" data-type="number">
-                      <button type="button" commandfor="full-stats-table" command="--sort" aria-description="Ordenable">
-                        <span>KDA</span>
-                        <span class="sort-icon" aria-hidden="true"></span>
-                      </button>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody></tbody>
-              </table>
+            <div class="subtab-bar" role="tablist" aria-label="Subsecciones de estadísticas">
+              <button type="button" role="tab" class="metric-tab is-active" data-stats-subtab="tabla" aria-selected="true">Tabla y Rangos</button>
+              <button type="button" role="tab" class="metric-tab" data-stats-subtab="carga" aria-selected="false">¿Quién carga?</button>
+              <button type="button" role="tab" class="metric-tab" data-stats-subtab="evolucion" aria-selected="false">Evolución</button>
             </div>
           </div>
-        </div>
-      </section>
 
-      <!-- 5. EVOLUCIÓN SEMANAL -->
-      <section class="section" id="evolucion" tabindex="-1" aria-labelledby="evolucion-heading">
-        <div class="container">
-          <div class="section-header">
-            <div>
-              <p class="section-eyebrow">Historial · Corte diario 4:00 AM</p>
-              <h2 id="evolucion-heading">Evolución semanal</h2>
-            </div>
-            <div class="evo-controls">
-              <label class="select-field">
-                <span>Corte base</span>
-                <select id="evo-from-select"></select>
+          <!-- Sub-pestaña 1: Tabla + Proyección de Rango -->
+          <div class="stats-subpanel" id="stats-panel-tabla" data-stats-panel="tabla">
+            <div class="mobile-sort-bar" id="mobile-sort-bar">
+              <label class="select-field mobile-sort-field">
+                <span>Ordenar por</span>
+                <select id="mobile-sort-select">
+                  <option value="rp">RP</option>
+                  <option value="kda">KDA</option>
+                  <option value="wins">Wins</option>
+                  <option value="avgDamage">Daño promedio</option>
+                  <option value="winPct">Win %</option>
+                  <option value="rounds">Partidas</option>
+                  <option value="nickname">Jugador (A–Z)</option>
+                </select>
               </label>
-              <span class="evo-vs" aria-hidden="true">vs</span>
-              <label class="select-field">
-                <span>Corte actual</span>
-                <select id="evo-to-select"></select>
-              </label>
+              <button type="button" id="mobile-sort-dir-btn" class="btn btn--secondary mobile-sort-dir-btn" aria-pressed="false">
+                ↓ Mayor
+              </button>
             </div>
-          </div>
 
-          <p class="evo-range-summary" id="evo-range-summary"></p>
+            <div class="mobile-cards-list" id="mobile-stats-cards" aria-label="Tarjetas expandibles de estadísticas"></div>
 
-          <!-- Tarjetas expandibles de evolución en celular (< 768px) -->
-          <div class="mobile-cards-list evo-mobile-cards" id="mobile-evo-cards" aria-label="Evolución semanal por jugador"></div>
-
-          <!-- Tabla de deltas en escritorio (>= 768px) -->
-          <div class="panel table-panel evo-table-panel desktop-table-wrap">
-            <div tabindex="0" role="region" aria-labelledby="evo-delta-caption" class="table-wrapper">
-              <table id="evo-delta-table" class="stats-table stats-table--compact">
-                <caption id="evo-delta-caption" class="sr-only">
-                  Comparativa semanal de deltas de RP, Partidas, Wins, Daño y KDA por jugador
-                </caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Jugador</th>
-                    <th scope="col">Rango</th>
-                    <th scope="col" class="num">Δ RP</th>
-                    <th scope="col" class="num">Δ Partidas</th>
-                    <th scope="col" class="num">Δ Wins</th>
-                    <th scope="col" class="num">Δ Daño</th>
-                    <th scope="col" class="num">Δ KDA</th>
-                  </tr>
-                </thead>
-                <tbody></tbody>
-              </table>
+            <div class="tac-panel table-panel desktop-table-wrap">
+              <p id="table-sort-status" class="sr-only" role="status"></p>
+              <div tabindex="0" role="region" aria-labelledby="full-stats-caption" class="table-wrapper">
+                <table id="full-stats-table" class="stats-table">
+                  <caption id="full-stats-caption" class="sr-only">Estadísticas completas de Ranked Squad TPP</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col" data-col="player" data-type="text"><button type="button" commandfor="full-stats-table" command="--sort"><span>Jugador</span><span class="sort-icon" aria-hidden="true"></span></button></th>
+                      <th scope="col" data-col="rank" data-type="number"><button type="button" commandfor="full-stats-table" command="--sort"><span>Rango</span><span class="sort-icon" aria-hidden="true"></span></button></th>
+                      <th scope="col" class="num" data-col="rp" data-type="number" aria-sort="descending"><button type="button" commandfor="full-stats-table" command="--sort"><span>RP</span><span class="sort-icon" aria-hidden="true"></span></button></th>
+                      <th scope="col" class="num" data-col="rounds" data-type="number"><button type="button" commandfor="full-stats-table" command="--sort"><span>Partidas</span><span class="sort-icon" aria-hidden="true"></span></button></th>
+                      <th scope="col" class="num" data-col="kills" data-type="number"><button type="button" commandfor="full-stats-table" command="--sort"><span>Kills</span><span class="sort-icon" aria-hidden="true"></span></button></th>
+                      <th scope="col" class="num" data-col="deaths" data-type="number"><button type="button" commandfor="full-stats-table" command="--sort"><span>Deaths</span><span class="sort-icon" aria-hidden="true"></span></button></th>
+                      <th scope="col" class="num" data-col="assists" data-type="number"><button type="button" commandfor="full-stats-table" command="--sort"><span>Assists</span><span class="sort-icon" aria-hidden="true"></span></button></th>
+                      <th scope="col" class="num" data-col="wins" data-type="number"><button type="button" commandfor="full-stats-table" command="--sort"><span>Wins</span><span class="sort-icon" aria-hidden="true"></span></button></th>
+                      <th scope="col" class="num" data-col="winpct" data-type="number"><button type="button" commandfor="full-stats-table" command="--sort"><span>Win %</span><span class="sort-icon" aria-hidden="true"></span></button></th>
+                      <th scope="col" class="num" data-col="damage" data-type="number"><button type="button" commandfor="full-stats-table" command="--sort"><span>Daño prom.</span><span class="sort-icon" aria-hidden="true"></span></button></th>
+                      <th scope="col" class="num" data-col="kda" data-type="number"><button type="button" commandfor="full-stats-table" command="--sort"><span>KDA</span><span class="sort-icon" aria-hidden="true"></span></button></th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
             </div>
-          </div>
 
-          <!-- Selector compartido de métrica para gráficas -->
-          <div class="charts-metric-bar">
-            <span class="charts-metric-label">Métrica de la gráfica</span>
-            <div class="metric-tabs" role="group" aria-label="Métrica de evolución">
-              <button type="button" class="metric-tab is-active" data-chart-metric="rp" aria-pressed="true">RP</button>
-              <button type="button" class="metric-tab" data-chart-metric="kda" aria-pressed="false">KDA</button>
-              <button type="button" class="metric-tab" data-chart-metric="avgDamage" aria-pressed="false">Daño</button>
-              <button type="button" class="metric-tab" data-chart-metric="wins" aria-pressed="false">Wins</button>
-            </div>
-          </div>
-
-          <!-- Gráficas de progreso y deltas -->
-          <div class="charts-layout" id="charts-layout">
-            <article class="panel chart-panel" id="progress-chart-card">
-              <header class="panel-header chart-panel-header">
+            <section class="tac-panel projection-panel" aria-labelledby="projection-heading">
+              <div class="section-header section-header--compact">
                 <div>
-                  <h3>Progreso por jugador</h3>
-                  <span class="chart-subtitle">Pasa el cursor o enfoca cada punto para ver el detalle</span>
+                  <p class="section-eyebrow">Escalera oficial PUBG Console (100 RP / sub-tier)</p>
+                  <h2 id="projection-heading">Proyección al siguiente rango</h2>
                 </div>
-              </header>
-              <div id="progress-chart-container" class="chart-body"></div>
-            </article>
+              </div>
+              <div id="rank-projection-grid" class="projection-grid"></div>
+            </section>
+          </div>
 
-            <article class="panel chart-panel" id="delta-chart-card">
-              <header class="panel-header">
-                <div>
-                  <h3>Variación del periodo</h3>
-                  <span class="chart-subtitle" id="delta-chart-subtitle">Deltas entre los cortes seleccionados</span>
+          <!-- Sub-pestaña 2: ¿Quién carga al equipo? -->
+          <div class="stats-subpanel" id="stats-panel-carga" data-stats-panel="carga" hidden>
+            <div class="carry-layout">
+              <section class="tac-panel carry-panel" aria-labelledby="carry-heading">
+                <div class="section-header section-header--compact">
+                  <div>
+                    <p class="section-eyebrow">Ranking ponderado</p>
+                    <h2 id="carry-heading">¿Quién está cargando al equipo?</h2>
+                  </div>
                 </div>
-              </header>
-              <div id="delta-chart-container" class="chart-body"></div>
-            </article>
+                <div id="carry-ranking-list" class="carry-list"></div>
+                <details class="formula-details">
+                  <summary>¿Cómo se calcula el Carry Index y la Contribución %?</summary>
+                  <p>
+                    <strong>Carry Index (0–100):</strong> 30% Daño prom. + 30% KDA + 20% Kills/p + 10% Assists/p + 10% Win %, normalizado contra el mejor del clan.
+                  </p>
+                  <p>
+                    <strong>Contribución %:</strong> 35% Kills totales + 35% Daño total + 15% Assists totales + 15% Wins individuales.
+                  </p>
+                </details>
+              </section>
+
+              <section class="tac-panel scatter-panel" aria-labelledby="scatter-heading">
+                <div class="section-header section-header--compact">
+                  <div>
+                    <p class="section-eyebrow">Cuadrantes del clan</p>
+                    <h2 id="scatter-heading">Daño promedio vs Kills / partida</h2>
+                  </div>
+                </div>
+                <div id="scatter-chart-container" class="chart-body"></div>
+              </section>
+            </div>
+          </div>
+
+          <!-- Sub-pestaña 3: Evolución consolidada -->
+          <div class="stats-subpanel" id="stats-panel-evolucion" data-stats-panel="evolucion" hidden>
+            <div class="tac-panel evo-toolbar">
+              <div class="period-presets" role="group" aria-label="Periodo de comparación">
+                <button type="button" class="filter-chip" data-period-preset="last_cut" aria-pressed="false">Último corte</button>
+                <button type="button" class="filter-chip is-active" data-period-preset="7d" aria-pressed="true">Últimos 7 días</button>
+                <button type="button" class="filter-chip" data-period-preset="season" aria-pressed="false">Toda la temporada</button>
+              </div>
+              <div class="evo-controls">
+                <label class="select-field">
+                  <span>Corte base</span>
+                  <select id="evo-from-select"></select>
+                </label>
+                <span class="evo-vs" aria-hidden="true">→</span>
+                <label class="select-field">
+                  <span>Corte actual</span>
+                  <select id="evo-to-select"></select>
+                </label>
+              </div>
+            </div>
+
+            <div class="charts-metric-bar">
+              <span class="evo-range-summary" id="evo-range-summary">—</span>
+              <div class="metric-tabs" role="group" aria-label="Métrica de evolución">
+                <button type="button" class="metric-tab is-active" data-chart-metric="rp" aria-pressed="true">RP</button>
+                <button type="button" class="metric-tab" data-chart-metric="kda" aria-pressed="false">KDA</button>
+                <button type="button" class="metric-tab" data-chart-metric="avgDamage" aria-pressed="false">Daño</button>
+                <button type="button" class="metric-tab" data-chart-metric="wins" aria-pressed="false">Wins</button>
+              </div>
+            </div>
+
+            <div class="charts-layout" id="charts-layout">
+              <article class="tac-panel chart-panel" id="progress-chart-card">
+                <header class="panel-header chart-panel-header">
+                  <div>
+                    <h3>Progreso por jugador</h3>
+                    <span class="chart-subtitle">Toca un punto o usa la leyenda para filtrar</span>
+                  </div>
+                  <button type="button" class="btn btn--secondary btn--sm" data-zoom-chart>
+                    🔍 Ampliar gráfica
+                  </button>
+                </header>
+                <div id="progress-chart-container" class="chart-body"></div>
+              </article>
+
+              <article class="tac-panel chart-panel" id="delta-chart-card">
+                <header class="panel-header">
+                  <div>
+                    <h3>Variación del periodo</h3>
+                    <span class="chart-subtitle" id="delta-chart-subtitle">Deltas y cambios de rango reales</span>
+                  </div>
+                </header>
+                <div id="delta-chart-container" class="chart-body"></div>
+              </article>
+            </div>
+
+            <details class="tac-panel evo-detail-collapse">
+              <summary>Ver tabla numérica completa del periodo</summary>
+              <div class="table-wrapper" tabindex="0" role="region" aria-label="Tabla detallada de deltas del periodo">
+                <table id="evo-delta-table" class="stats-table stats-table--compact">
+                  <thead>
+                    <tr>
+                      <th scope="col">Jugador</th>
+                      <th scope="col">Rango</th>
+                      <th scope="col" class="num">Δ RP</th>
+                      <th scope="col" class="num">Δ Partidas</th>
+                      <th scope="col" class="num">Δ Wins</th>
+                      <th scope="col" class="num">Δ Daño</th>
+                      <th scope="col" class="num">Δ KDA</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </details>
           </div>
         </div>
       </section>
 
-      <!-- 6. AIRDROP SEMANAL INTERACTIVO (PREMIOS REALES) -->
-      <section class="section" id="destacados" tabindex="-1" aria-labelledby="destacados-heading">
-        <div class="container">
+      <!-- ================================================================
+           VISTA 5: PREMIOS (Airdrop interactivo + 13 premios + acceso News)
+           ================================================================ -->
+      <section class="app-view" id="view-premios" data-view="premios" hidden>
+        <div class="container view-container">
           <div class="section-header">
             <div>
-              <p class="section-eyebrow">
-                <svg class="airdrop-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                  <path d="M4 11a8 8 0 0 1 16 0" />
-                  <line x1="4" y1="11" x2="9" y2="16" />
-                  <line x1="20" y1="11" x2="15" y2="16" />
-                  <rect x="8" y="16" width="8" height="6" rx="1" />
-                </svg>
-                <span>Airdrop semanal</span>
-              </p>
-              <h2 id="destacados-heading">Premios del escuadrón</h2>
+              <p class="section-eyebrow">Airdrop semanal · Competitivos y Carrilla</p>
+              <h1 class="view-title" data-view-heading tabindex="-1">Premios del Escuadrón</h1>
+              <p class="section-desc">Abre la caja para revelar el botín destacado y el tablero completo de hasta 13 medallas reales.</p>
             </div>
-            <p class="section-desc">
-              Toca la caja para revelar MVP, Líder de daño, Mejor Win %, Mejor apoyo y Manco de la semana (un integrante distinto por premio, solo datos reales).
-            </p>
+            <div class="period-presets" role="group" aria-label="Periodo de premios">
+              <button type="button" class="filter-chip" data-period-preset="last_cut" aria-pressed="false">Último corte</button>
+              <button type="button" class="filter-chip is-active" data-period-preset="7d" aria-pressed="true">Últimos 7 días</button>
+              <button type="button" class="filter-chip" data-period-preset="season" aria-pressed="false">Temporada</button>
+            </div>
           </div>
 
           <div class="airdrop-crate-stage" id="airdrop-crate-stage">
@@ -645,24 +573,66 @@
                 <ellipse cx="80" cy="122" rx="52" ry="7" fill="#ef4444" opacity="0.28" />
               </svg>
               <strong class="airdrop-cta-title">Toca para abrir el Airdrop semanal</strong>
-              <span class="airdrop-cta-sub">Revela los premios calculados con tus estadísticas en vivo</span>
+              <span class="airdrop-cta-sub">Revela al MVP semanal y los 13 premios del clan</span>
             </button>
           </div>
 
           <div id="airdrop-revealed" hidden>
-            <div class="highlights-grid" id="highlights-grid"></div>
-            <div class="airdrop-reset-row">
-              <button type="button" class="btn btn--ghost" id="airdrop-reset-btn">Cerrar caja</button>
+            <div class="awards-block">
+              <div class="awards-block-head">
+                <h2>Botín Destacado</h2>
+                <button type="button" class="btn btn--ghost btn--sm" id="airdrop-reset-btn">Cerrar caja</button>
+              </div>
+              <div class="highlights-grid" id="highlights-grid"></div>
+            </div>
+
+            <div class="awards-block">
+              <div class="awards-block-head">
+                <h2>Tablero completo de premios</h2>
+                <div class="filter-chips" role="group" aria-label="Filtrar categoría de premios">
+                  <button type="button" class="filter-chip is-active" data-award-filter="all" aria-pressed="true">Todos</button>
+                  <button type="button" class="filter-chip" data-award-filter="competitive" aria-pressed="false">Competitivos (7)</button>
+                  <button type="button" class="filter-chip" data-award-filter="roast" aria-pressed="false">Carrilla (6)</button>
+                </div>
+              </div>
+              <div class="awards-board-grid" id="awards-board-grid"></div>
+              <p class="view-note">
+                🪂 <strong>Paracaidista profesional</strong> (eliminaciones tempranas): próximamente en Fase 2 junto con el historial por partida.
+              </p>
             </div>
           </div>
+
+          <section class="tac-panel news-card news-card--compact" aria-labelledby="news-premios-heading">
+            <header class="news-header">
+              <div>
+                <p class="section-eyebrow">Resumen listo para el grupo</p>
+                <h2 id="news-premios-heading">📰 Edición rápida</h2>
+              </div>
+              <button type="button" class="btn btn--secondary btn--sm" data-copy-news>📋 Copiar para WhatsApp</button>
+            </header>
+            <div id="premios-news-summary" class="news-body"></div>
+          </section>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           VISTA 6: EXPEDIENTE INDIVIDUAL (#jugador/<gamertag>)
+           ================================================================ -->
+      <section class="app-view" id="view-jugador" data-view="jugador" hidden>
+        <div class="container view-container">
+          <div class="dossier-topbar">
+            <button type="button" class="btn btn--ghost btn--sm" id="dossier-back-btn">← Volver</button>
+            <div class="dossier-quick-switch" id="dossier-quick-switch" aria-label="Cambiar de jugador"></div>
+          </div>
+          <div id="dossier-content"></div>
         </div>
       </section>
     </main>
 
-    <footer class="footer">
+    <footer class="footer footer--v2">
       <div class="container footer-inner">
         <div>
-          <strong>MANCOSQUAD</strong> · PUBG: BATTLEGROUNDS (Xbox · Ranked Squad TPP)
+          <strong>MANCOSQUAD 2.0</strong> · PUBG: BATTLEGROUNDS (Xbox · Ranked Squad TPP)
           <span class="footer-sep" aria-hidden="true">|</span>
           <span>Hasta el último círculo</span>
         </div>
@@ -671,6 +641,8 @@
             href="https://docs.google.com/spreadsheets/d/1AJQRzYs8SmO7CNsCCc8DQOHzAws4eGIbIl8g8s7LTxU/edit"
             target="_blank"
             rel="noopener noreferrer"
+            data-admin-only
+            hidden
           >
             Google Sheet maestro
           </a>
@@ -680,74 +652,39 @@
       </div>
     </footer>
 
-    <!-- Navegación fija inferior para celular (< 900px) -->
-    <nav class="bottom-nav" aria-label="Navegación principal móvil">
-      <a href="#rankings">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-          <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
-          <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
-          <path d="M4 22h16" />
-          <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
-        </svg>
-        <span>Podio</span>
+    <!-- Barra inferior fija para celular (< 900px): 5 pestañas limpias -->
+    <nav class="bottom-nav bottom-nav--v2" aria-label="Navegación principal móvil">
+      <a href="#inicio" data-nav-view="inicio">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <span>Inicio</span>
       </a>
-      <a href="#divisiones">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-          <path d="M12 2 20 5v6.5c0 5.4-3.4 9.2-8 10.5-4.6-1.3-8-5.1-8-10.5V5l8-3z" />
-        </svg>
-        <span>Rangos</span>
+      <a href="#cartas" data-nav-view="cartas">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2 20 5v6.5c0 5.4-3.4 9.2-8 10.5-4.6-1.3-8-5.1-8-10.5V5l8-3z"/></svg>
+        <span>Cartas</span>
       </a>
-      <a href="#duelo">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5" />
-          <line x1="13" y1="19" x2="19" y2="13" />
-          <line x1="16" y1="16" x2="20" y2="20" />
-          <line x1="19" y1="21" x2="21" y2="19" />
-          <polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5" />
-          <line x1="5" y1="14" x2="9" y2="18" />
-          <line x1="7" y1="17" x2="4" y2="20" />
-          <line x1="3" y1="19" x2="5" y2="21" />
-        </svg>
+      <a href="#duelo" data-nav-view="duelo">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" y1="19" x2="19" y2="13"/><line x1="16" y1="16" x2="20" y2="20"/><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"/><line x1="5" y1="14" x2="9" y2="18"/></svg>
         <span>Duelo</span>
       </a>
-      <a href="#tabla-completa">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-          <rect x="3" y="4" width="18" height="16" rx="2" />
-          <line x1="3" y1="10" x2="21" y2="10" />
-          <line x1="9" y1="10" x2="9" y2="20" />
-        </svg>
-        <span>Tabla</span>
+      <a href="#stats" data-nav-view="stats">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+        <span>Stats</span>
       </a>
-      <a href="#evolucion">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-          <polyline points="23 6 13.5 15.5 8.5 10.5 1 18" />
-          <polyline points="17 6 23 6 23 12" />
-        </svg>
-        <span>Semana</span>
-      </a>
-      <a href="#destacados">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-          <path d="M4 11a8 8 0 0 1 16 0" />
-          <line x1="4" y1="11" x2="9" y2="16" />
-          <line x1="20" y1="11" x2="15" y2="16" />
-          <rect x="8" y="16" width="8" height="6" rx="1" />
-        </svg>
+      <a href="#premios" data-nav-view="premios">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 11a8 8 0 0 1 16 0"/><line x1="4" y1="11" x2="9" y2="16"/><line x1="20" y1="11" x2="15" y2="16"/><rect x="8" y="16" width="8" height="6" rx="1"/></svg>
         <span>Premios</span>
       </a>
     </nav>
 
-    <!-- Canvas de confeti para Chicken Dinner -->
     <canvas id="confetti-canvas" class="confetti-canvas" aria-hidden="true"></canvas>
-
-    <!-- Toast de notificaciones -->
     <div id="toast-banner" class="toast" role="status" aria-live="polite" hidden></div>
 
-    <!-- Modal: Conectar Google Sheet (Apps Script /exec) -->
-    <dialog id="endpoint-dialog" class="modal" aria-labelledby="endpoint-dialog-title">
+    <!-- Modal Admin: Conectar Google Sheet (Apps Script /exec) -->
+    <dialog id="endpoint-dialog" class="modal" closedby="any" aria-labelledby="endpoint-dialog-title">
       <div class="modal-inner">
         <header class="modal-header">
           <div>
-            <p class="modal-eyebrow">Integración en vivo</p>
+            <p class="modal-eyebrow">Integración en vivo (Admin)</p>
             <h2 id="endpoint-dialog-title">Conectar Google Sheet</h2>
           </div>
           <button type="button" class="icon-btn" data-close-dialog aria-label="Cerrar diálogo">✕</button>
@@ -758,32 +695,22 @@
             Pega la URL de tu Google Apps Script publicado como <strong>Aplicación web</strong> (solo lectura, acceso:
             <em>Cualquier persona</em>). Tu <code>PUBG_API_KEY</code> permanece privada en Apps Script.
           </p>
-
           <label class="text-field">
             <span>URL del endpoint (termina en <code>/exec</code>)</span>
-            <input
-              id="endpoint-url-input"
-              type="url"
-              placeholder="https://script.google.com/macros/s/.../exec"
-              autocomplete="off"
-              spellcheck="false"
-            />
+            <input id="endpoint-url-input" type="url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" spellcheck="false" />
           </label>
-
           <p class="modal-feedback" id="endpoint-feedback" role="status"></p>
-
           <div class="modal-steps">
             <h3>Cómo obtener la URL</h3>
             <ol>
               <li>Abre <code>apps-script/pubg_clan_apps_script.gs</code> y pega su contenido en tu Sheet (<em>Extensiones → Apps Script</em>).</li>
-              <li>Haz clic en <strong>Implementar → Nueva implementación → Aplicación web</strong>.</li>
-              <li>En <em>Ejecutar como</em> elige <strong>Yo</strong> y en <em>Quién tiene acceso</em> elige <strong>Cualquier persona</strong>.</li>
-              <li>Copia la URL <code>/exec</code> y pégala arriba (o en <code>js/config.js</code> para dejarla fija para todo el clan).</li>
+              <li>Haz clic en <strong>Implementar → Gestionar implementaciones → Editar → Nueva versión</strong>.</li>
+              <li>Publica el <code>doGet()</code> en modo solo lectura (acceso: <em>Cualquier persona</em>).</li>
+              <li>Copia la URL <code>/exec</code> y pégala arriba (o en <code>js/config.js</code>).</li>
             </ol>
           </div>
-
           <footer class="modal-footer">
-            <button type="button" class="btn btn--ghost" id="reset-demo-btn">Usar datos demo</button>
+            <button type="button" class="btn btn--ghost" id="reset-demo-btn">Usar respaldo local</button>
             <div class="modal-footer-right">
               <button type="button" class="btn btn--ghost" data-close-dialog>Cancelar</button>
               <button type="submit" class="btn btn--primary">Guardar y conectar</button>
@@ -793,20 +720,63 @@
       </div>
     </dialog>
 
-    <!-- Modal: Calibrar foto grupal -->
-    <dialog id="avatar-dialog" class="modal modal--wide" aria-labelledby="avatar-dialog-title">
+    <!-- Modal Admin: Calibrar foto grupal -->
+    <dialog id="avatar-dialog" class="modal modal--wide" closedby="any" aria-labelledby="avatar-dialog-title">
       <div class="modal-inner">
         <header class="modal-header">
           <div>
-            <p class="modal-eyebrow">Avatares circulares</p>
+            <p class="modal-eyebrow">Avatares circulares (Admin)</p>
             <h2 id="avatar-dialog-title">Calibrar foto grupal</h2>
           </div>
           <button type="button" class="icon-btn" data-close-dialog aria-label="Cerrar diálogo">✕</button>
         </header>
         <div class="modal-body" id="avatar-dialog-body"></div>
         <footer class="modal-footer">
-          <span class="modal-note">Los ajustes se guardan en este navegador. También puedes colocar la foto en <code>assets/squad-photo.jpg</code>.</span>
+          <span class="modal-note">Los ajustes se guardan en este navegador.</span>
           <button type="button" class="btn btn--primary" data-close-dialog>Listo</button>
+        </footer>
+      </div>
+    </dialog>
+
+    <!-- Modal: Foto grupal original -->
+    <dialog id="squad-photo-dialog" class="modal modal--wide" closedby="any" aria-labelledby="squad-photo-title">
+      <div class="modal-inner">
+        <header class="modal-header">
+          <div>
+            <p class="modal-eyebrow">Orden oficial izquierda → derecha</p>
+            <h2 id="squad-photo-title">Foto grupal MANCOSQUAD</h2>
+          </div>
+          <button type="button" class="icon-btn" data-close-dialog aria-label="Cerrar diálogo">✕</button>
+        </header>
+        <div class="modal-body">
+          <figure class="squad-photo-figure">
+            <img src="assets/squad-photo.jpg" alt="Foto grupal de los 7 integrantes de MANCOSQUAD: Monito, Nady, Aarón, MickMars, Bubu, Joso y Jeketor" width="1053" height="509" loading="lazy" fetchpriority="low" />
+            <figcaption>Monito · Nady · Aarón · MickMars · Bubu · Joso · Jeketor</figcaption>
+          </figure>
+        </div>
+        <footer class="modal-footer">
+          <span class="modal-note">“Hasta el último círculo”</span>
+          <button type="button" class="btn btn--primary" data-close-dialog>Cerrar</button>
+        </footer>
+      </div>
+    </dialog>
+
+    <!-- Modal: Gráfica ampliada (optimizado para lectura horizontal en celular) -->
+    <dialog id="chart-zoom-dialog" class="modal modal--wide modal--chart" closedby="any" aria-labelledby="chart-zoom-title">
+      <div class="modal-inner">
+        <header class="modal-header">
+          <div>
+            <p class="modal-eyebrow">Desliza horizontalmente para ver cada fecha</p>
+            <h2 id="chart-zoom-title">Gráfica histórica ampliada</h2>
+          </div>
+          <button type="button" class="icon-btn" data-close-dialog aria-label="Cerrar gráfica ampliada">✕</button>
+        </header>
+        <div class="modal-body">
+          <div id="chart-zoom-container" class="chart-zoom-body"></div>
+        </div>
+        <footer class="modal-footer">
+          <span class="modal-note">Toca un punto o la leyenda para filtrar integrantes.</span>
+          <button type="button" class="btn btn--primary" data-close-dialog>Cerrar</button>
         </footer>
       </div>
     </dialog>

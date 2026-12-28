@@ -1,0 +1,1475 @@
+/* ==========================================================================
+   MANCOSQUAD 2.0 (Fase 1) — Estilos SPA, Cinematográfico Militar, UT & Móvil
+   Se carga después de css/styles.css y conserva la identidad Azul Marino + Dorado.
+   ========================================================================== */
+
+:root {
+  --duel-a: #f43f5e;
+  --duel-a-soft: color-mix(in oklab, #f43f5e 18%, transparent);
+  --duel-b: #38bdf8;
+  --duel-b-soft: color-mix(in oklab, #38bdf8 18%, transparent);
+  --cat-inmortal: #f2cf66;
+  --cat-legendaria: #60a5fa;
+  --cat-mitica: #fb7185;
+  --cat-epica: #c084fc;
+  --cat-especial: #38bdf8;
+  --cat-veterano: #34d399;
+  --cat-manco: #d97706;
+  --bottom-nav-h: 64px;
+}
+
+html {
+  scroll-padding-top: 5rem;
+  scroll-padding-bottom: calc(var(--bottom-nav-h) + 1rem + env(safe-area-inset-bottom, 0px));
+}
+
+h1, h2, h3 {
+  text-wrap: balance;
+}
+
+p, li {
+  text-wrap: pretty;
+}
+
+.spa-main {
+  min-block-size: calc(100dvh - 140px);
+  padding-block-end: 2rem;
+}
+
+.app-view {
+  animation: viewFadeIn 220ms ease-out;
+}
+
+@keyframes viewFadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-view { animation: none; }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+.view-container {
+  padding-block: 1.5rem 2.25rem;
+}
+
+.view-section-stack {
+  display: grid;
+  gap: 1.5rem;
+  padding-block: 1.25rem 2.25rem;
+}
+
+.view-title {
+  margin: 0.15rem 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 5vw, 3rem);
+  line-height: 1.02;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--text-primary);
+}
+
+.view-title:focus,
+#hero-title:focus {
+  outline: none;
+}
+
+.view-note {
+  margin: 1rem 0 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+/* ==========================================================================
+   Paneles metálicos militares
+   ========================================================================== */
+.tac-panel {
+  position: relative;
+  background:
+    linear-gradient(155deg, rgba(24, 39, 68, 0.9) 0%, rgba(12, 22, 41, 0.94) 60%, rgba(8, 15, 29, 0.96) 100%);
+  border: 1px solid color-mix(in oklab, var(--gold) 22%, var(--border-subtle));
+  border-radius: var(--radius-lg);
+  padding: clamp(1rem, 2.4vw, 1.45rem);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.35),
+    0 14px 36px rgba(2, 6, 16, 0.45);
+}
+
+.tac-panel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background:
+    linear-gradient(to right, var(--gold) 2px, transparent 2px) 0 0 / 16px 16px no-repeat,
+    linear-gradient(to bottom, var(--gold) 2px, transparent 2px) 0 0 / 16px 16px no-repeat,
+    linear-gradient(to left, var(--gold) 2px, transparent 2px) 100% 100% / 16px 16px no-repeat,
+    linear-gradient(to top, var(--gold) 2px, transparent 2px) 100% 100% / 16px 16px no-repeat;
+  opacity: 0.42;
+}
+
+.brand-logo-img {
+  display: block;
+  border-radius: 50%;
+  inline-size: 34px;
+  block-size: 34px;
+  object-fit: cover;
+}
+
+.section-header--compact {
+  margin-block-end: 1rem;
+}
+
+/* ==========================================================================
+   Offline banner neutral + status sync
+   ========================================================================== */
+.offline-banner-wrap {
+  padding-block-start: 0.75rem;
+}
+
+.offline-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-md);
+  background: color-mix(in oklab, var(--gold) 14%, var(--bg-panel));
+  border: 1px solid color-mix(in oklab, var(--gold) 45%, transparent);
+  color: var(--text-primary);
+  font-size: 0.88rem;
+}
+
+.status-pill--sync {
+  color: var(--blue-zone);
+  border-color: color-mix(in oklab, var(--blue-zone) 45%, transparent);
+  background: color-mix(in oklab, var(--blue-zone) 12%, var(--bg-panel));
+}
+
+.status-pill--sync .status-dot {
+  background: var(--blue-zone);
+}
+
+/* ==========================================================================
+   Hero cinematográfico militar + 7 integrantes reunidos
+   ========================================================================== */
+.hero--v2 {
+  position: relative;
+  padding-block: 1.5rem 1.75rem;
+  border-block-end: 1px solid color-mix(in oklab, var(--gold) 18%, var(--border-subtle));
+}
+
+.hero-backdrop-img {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  object-position: center 40%;
+  opacity: 0.82;
+}
+
+.hero-scrim--v2 {
+  background:
+    linear-gradient(90deg, rgba(6, 12, 23, 0.9) 0%, rgba(6, 12, 23, 0.72) 48%, rgba(6, 12, 23, 0.42) 100%),
+    linear-gradient(180deg, rgba(6, 12, 23, 0.45) 0%, rgba(6, 12, 23, 0.25) 45%, rgba(6, 12, 23, 0.94) 100%);
+}
+
+.hero-plane--v2 {
+  inset-block-start: 10%;
+  inset-inline-start: 58%;
+  opacity: 0.75;
+  animation: planeCruise 26s linear infinite;
+}
+
+@keyframes planeCruise {
+  0% { transform: translate3d(-45vw, 18px, 0); opacity: 0; }
+  10% { opacity: 0.75; }
+  85% { opacity: 0.72; }
+  100% { transform: translate3d(42vw, -22px, 0); opacity: 0; }
+}
+
+.hero-particles {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  overflow: clip;
+}
+
+.ambient-spark {
+  position: absolute;
+  left: var(--spark-x);
+  top: var(--spark-y);
+  inline-size: var(--spark-size);
+  block-size: var(--spark-size);
+  border-radius: 50%;
+  background: radial-gradient(circle, #f2cf66 0%, rgba(212, 175, 55, 0.1) 70%, transparent 100%);
+  opacity: 0;
+  animation: sparkFloat var(--spark-dur) ease-in-out var(--spark-delay) infinite;
+}
+
+@keyframes sparkFloat {
+  0%, 100% { transform: translate3d(0, 10px, 0); opacity: 0; }
+  35%, 65% { opacity: 0.55; }
+  100% { transform: translate3d(12px, -36px, 0); opacity: 0; }
+}
+
+.hero-scene.is-paused .hero-plane--v2,
+.hero-scene.is-paused .ambient-spark,
+.hero-scene.is-paused .smoke-puff {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-plane--v2,
+  .ambient-spark,
+  .smoke-puff {
+    animation: none !important;
+  }
+  .ambient-spark { opacity: 0.25; }
+}
+
+.hero-inner--v2 {
+  position: relative;
+  z-index: 4;
+  display: grid;
+  gap: 1.25rem;
+}
+
+.hero-top-grid {
+  display: grid;
+  gap: 1.25rem;
+  align-items: center;
+}
+
+@media (min-width: 960px) {
+  .hero-top-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    gap: 1.75rem;
+  }
+}
+
+.hero-crest--v2 {
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.hero-crest--v2 img {
+  display: block;
+  inline-size: clamp(68px, 8vw, 88px);
+  block-size: clamp(68px, 8vw, 88px);
+  filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.55));
+}
+
+.hero-quick-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* Formación de los 7 integrantes */
+.hero-squad-panel {
+  padding: 0.95rem 1rem 1rem;
+}
+
+.hero-squad-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.75rem;
+  margin-block-end: 0.75rem;
+}
+
+.hero-squad-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--gold-bright);
+}
+
+.hero-squad-hint {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.hero-squad-showcase {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+@media (min-width: 560px) {
+  .hero-squad-showcase {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+}
+
+.squad-member-chip {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.45rem 0.2rem;
+  min-block-size: 44px;
+  border: 1px solid color-mix(in oklab, var(--tier-color, var(--border-subtle)) 40%, transparent);
+  border-radius: var(--radius-md);
+  background: rgba(6, 12, 23, 0.62);
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: transform 160ms ease, border-color 160ms ease, background-color 160ms ease;
+}
+
+.squad-member-chip:hover,
+.squad-member-chip:focus-visible {
+  transform: translateY(-3px);
+  border-color: var(--tier-color, var(--gold));
+  background: color-mix(in oklab, var(--tier-color, var(--gold)) 14%, rgba(6, 12, 23, 0.85));
+}
+
+.squad-member-chip.is-mvp {
+  border-color: var(--gold-bright);
+  box-shadow: 0 0 18px rgba(242, 207, 102, 0.28);
+}
+
+.squad-member-ovr {
+  position: absolute;
+  inset-block-start: -6px;
+  inset-inline-end: -4px;
+  min-inline-size: 24px;
+  padding: 0.08rem 0.32rem;
+  border-radius: 999px;
+  background: var(--bg-void);
+  border: 1px solid var(--tier-color, var(--gold));
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.squad-member-nick {
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
+  color: var(--text-primary);
+}
+
+.hero-kpis--v2 .kpi-tile {
+  background: linear-gradient(160deg, rgba(16, 28, 51, 0.92), rgba(8, 15, 29, 0.94));
+  border-color: color-mix(in oklab, var(--gold) 20%, var(--border-subtle));
+}
+
+.avatar--clickable {
+  cursor: pointer;
+  transition: transform 150ms ease, box-shadow 150ms ease;
+}
+
+.avatar--clickable:hover,
+.avatar--clickable:focus-visible {
+  transform: scale(1.06);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--gold) 55%, transparent);
+}
+
+.player-link-btn {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.player-link-btn:hover,
+.player-link-btn:focus-visible {
+  color: var(--gold-bright);
+  text-decoration: underline;
+}
+
+/* ==========================================================================
+   MANCOSQUAD NEWS
+   ========================================================================== */
+.news-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-block-end: 0.9rem;
+}
+
+.news-header h2 {
+  margin: 0.15rem 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.45rem, 3.2vw, 2rem);
+  letter-spacing: 0.02em;
+}
+
+.news-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.news-period-badge {
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--gold-bright);
+  background: color-mix(in oklab, var(--gold) 14%, transparent);
+  border: 1px solid color-mix(in oklab, var(--gold) 35%, transparent);
+}
+
+.news-headline {
+  margin: 0 0 0.9rem;
+  font-size: clamp(1.05rem, 2.2vw, 1.28rem);
+  font-weight: 700;
+  color: var(--gold-bright);
+  line-height: 1.3;
+}
+
+.news-items-grid {
+  display: grid;
+  gap: 0.7rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 780px) {
+  .news-items-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.news-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  padding: 0.75rem 0.85rem;
+  border-radius: var(--radius-md);
+  background: rgba(6, 12, 23, 0.55);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+.news-item-emoji {
+  font-size: 1.2rem;
+  line-height: 1.2;
+}
+
+.news-item strong {
+  color: var(--text-primary);
+}
+
+/* ==========================================================================
+   Toolbar filtros, sub-pestañas y chips
+   ========================================================================== */
+.ut-toolbar,
+.evo-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.85rem;
+  margin-block-end: 1.15rem;
+}
+
+.filter-chips,
+.period-presets,
+.subtab-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.filter-chip {
+  min-block-size: 40px;
+  padding: 0.42rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: rgba(11, 20, 38, 0.75);
+  color: var(--text-secondary);
+  font-family: var(--font-body);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
+}
+
+.filter-chip:hover,
+.filter-chip:focus-visible {
+  border-color: var(--gold);
+  color: var(--text-primary);
+}
+
+.filter-chip.is-active {
+  background: linear-gradient(135deg, var(--gold) 0%, var(--gold-deep) 100%);
+  border-color: var(--gold-bright);
+  color: #060c17;
+}
+
+/* ==========================================================================
+   Cartas estilo Ultimate Team (holográficas + 7 categorías + MVP dorado)
+   ========================================================================== */
+.ut-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(238px, 1fr));
+  gap: 1.2rem;
+}
+
+.ut-card {
+  --px: 50%;
+  --py: 50%;
+  --cat-color: var(--cat-especial);
+  perspective: 1200px;
+  min-block-size: 382px;
+}
+
+.ut-card--inmortal { --cat-color: var(--cat-inmortal); }
+.ut-card--legendaria { --cat-color: var(--cat-legendaria); }
+.ut-card--mitica { --cat-color: var(--cat-mitica); }
+.ut-card--epica { --cat-color: var(--cat-epica); }
+.ut-card--especial { --cat-color: var(--cat-especial); }
+.ut-card--veterano { --cat-color: var(--cat-veterano); }
+.ut-card--manco { --cat-color: var(--cat-manco); }
+
+.ut-card-inner {
+  position: relative;
+  inline-size: 100%;
+  block-size: 100%;
+  min-block-size: 382px;
+  transform-style: preserve-3d;
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ut-card.is-flipped .ut-card-inner {
+  transform: rotateY(180deg);
+}
+
+.ut-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: 1rem 0.95rem 0.95rem;
+  border-radius: 20px;
+  clip-path: polygon(0 5%, 10% 0, 90% 0, 100% 5%, 100% 89%, 50% 100%, 0 89%);
+  background:
+    radial-gradient(circle at 50% 18%, color-mix(in oklab, var(--cat-color) 28%, transparent) 0%, transparent 56%),
+    linear-gradient(170deg, #172746 0%, #0d182d 55%, #070d1a 100%);
+  border: 2px solid color-mix(in oklab, var(--cat-color) 72%, #ffffff 10%);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  color: var(--text-primary);
+  text-align: center;
+  overflow: hidden;
+}
+
+.ut-card.is-mvp .ut-face {
+  border-color: var(--gold-bright);
+  box-shadow:
+    0 0 0 1px rgba(242, 207, 102, 0.55),
+    0 0 28px rgba(212, 175, 55, 0.35),
+    0 14px 34px rgba(0, 0, 0, 0.55);
+}
+
+.ut-front {
+  cursor: pointer;
+  appearance: none;
+  font: inherit;
+  inline-size: 100%;
+}
+
+.ut-front::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    circle 180px at var(--px) var(--py),
+    rgba(255, 255, 255, 0.22),
+    rgba(56, 189, 248, 0.08) 40%,
+    transparent 70%
+  );
+  opacity: 0;
+  transition: opacity 220ms ease;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .ut-card:hover .ut-front::after {
+    opacity: 1;
+  }
+}
+
+.ut-back {
+  transform: rotateY(180deg);
+  justify-content: space-between;
+  padding-block-end: 1.85rem;
+}
+
+.ut-mvp-ribbon {
+  position: absolute;
+  inset-block-start: 0.4rem;
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  padding: 0.14rem 0.65rem;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--gold), var(--gold-bright), var(--gold));
+  color: #060c17;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
+.ut-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-block-start: 0.7rem;
+  inline-size: 100%;
+}
+
+.ut-ovr-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 0.95;
+}
+
+.ut-ovr-num {
+  font-family: var(--font-display);
+  font-size: 2.55rem;
+  font-weight: 800;
+  color: var(--cat-color);
+}
+
+.ut-ovr-lbl {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.12em;
+  color: var(--text-muted);
+}
+
+.ut-meta-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.25rem;
+}
+
+.ut-cat-pill {
+  padding: 0.16rem 0.48rem;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  background: color-mix(in oklab, var(--cat-color) 20%, rgba(6, 12, 23, 0.7));
+  border: 1px solid color-mix(in oklab, var(--cat-color) 55%, transparent);
+  color: var(--text-primary);
+}
+
+.ut-avatar-wrap {
+  margin: 0.25rem auto 0.45rem;
+}
+
+.ut-name {
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  line-height: 1.05;
+}
+
+.ut-gamertag {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  margin-block-end: 0.55rem;
+}
+
+.ut-attrs-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.35rem 0.5rem;
+  inline-size: 100%;
+  padding-block: 0.55rem;
+  border-block-start: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.ut-attr {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: 0.25rem;
+  font-family: var(--font-mono);
+}
+
+.ut-attr b {
+  font-size: 0.96rem;
+  color: var(--text-primary);
+}
+
+.ut-attr span {
+  font-size: 0.66rem;
+  color: var(--text-muted);
+}
+
+.ut-flip-hint {
+  margin-block-start: auto;
+  padding-block-end: 0.85rem;
+  font-size: 0.7rem;
+  color: var(--gold-bright);
+  opacity: 0.9;
+}
+
+.ut-back-actions {
+  display: grid;
+  gap: 0.45rem;
+  margin-block-start: 0.65rem;
+}
+
+.ut-back-actions .btn {
+  min-block-size: 40px;
+  justify-content: center;
+  font-size: 0.8rem;
+}
+
+/* ==========================================================================
+   Duelo 1 vs 1 Split Rojo vs Azul
+   ========================================================================== */
+.duel-select--a span { color: #fda4af; }
+.duel-select--b span { color: #7dd3fc; }
+
+.duel-split-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: center;
+  padding: 1rem;
+  border-radius: var(--radius-md);
+  background: linear-gradient(90deg, var(--duel-a-soft) 0%, rgba(11, 20, 38, 0.85) 50%, var(--duel-b-soft) 100%);
+  border: 1px solid var(--border-strong);
+  overflow: clip;
+}
+
+.duel-fighter--a { animation: slideInLeft 300ms ease-out; }
+.duel-fighter--b { animation: slideInRight 300ms ease-out; }
+
+@keyframes slideInLeft {
+  from { opacity: 0; transform: translateX(-16px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes slideInRight {
+  from { opacity: 0; transform: translateX(16px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.duel-fighter.is-winner {
+  position: relative;
+}
+
+.duel-crown {
+  display: inline-block;
+  font-size: 1.45rem;
+  line-height: 1;
+  filter: drop-shadow(0 0 10px rgba(242, 207, 102, 0.85));
+}
+
+.duel-superiority {
+  margin-block: 1rem;
+}
+
+.duel-superiority-labels {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  font-weight: 700;
+  margin-block-end: 0.35rem;
+}
+
+.duel-sup-track {
+  display: flex;
+  block-size: 16px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--bg-void);
+  border: 1px solid var(--border-strong);
+}
+
+.duel-sup-fill--a { background: linear-gradient(90deg, #be123c, #fb7185); }
+.duel-sup-fill--b { background: linear-gradient(90deg, #38bdf8, #0284c7); }
+
+.duel-body-grid {
+  display: grid;
+  gap: 1.2rem;
+  align-items: center;
+  margin-block-start: 1rem;
+}
+
+@media (min-width: 900px) {
+  .duel-body-grid {
+    grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+  }
+}
+
+.duel-radar-box {
+  display: grid;
+  place-items: center;
+  padding: 0.5rem;
+  background: rgba(6, 12, 23, 0.55);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.radar-svg {
+  inline-size: 100%;
+  max-inline-size: 320px;
+  block-size: auto;
+}
+
+.duel-commentary {
+  margin-block-start: 1rem;
+  padding: 0.9rem 1rem;
+  border-radius: var(--radius-md);
+  border-inline-start: 4px solid var(--gold);
+  background: color-mix(in oklab, var(--gold) 10%, rgba(6, 12, 23, 0.72));
+}
+
+.duel-commentary h3 {
+  margin: 0 0 0.25rem;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  color: var(--gold-bright);
+}
+
+.duel-commentary p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.92rem;
+}
+
+.duel-history-panel {
+  margin-block-start: 1.25rem;
+}
+
+.duel-history-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block-end: 0.75rem;
+}
+
+.duel-history-head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+}
+
+.duel-history-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.duel-history-chip {
+  min-block-size: 40px;
+  padding: 0.38rem 0.75rem;
+  border-radius: 999px;
+  background: rgba(6, 12, 23, 0.65);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  cursor: pointer;
+}
+
+.duel-history-chip:hover,
+.duel-history-chip:focus-visible {
+  border-color: var(--gold);
+  color: var(--text-primary);
+}
+
+/* ==========================================================================
+   Stats: Proyección RP, Carry Index, Scatter, Evolución consolidada
+   ========================================================================== */
+.projection-panel {
+  margin-block-start: 1.35rem;
+}
+
+.projection-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 0.85rem;
+}
+
+.proj-card {
+  padding: 0.85rem;
+  border-radius: var(--radius-md);
+  background: rgba(6, 12, 23, 0.6);
+  border: 1px solid var(--border-subtle);
+  display: grid;
+  gap: 0.45rem;
+}
+
+.proj-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.proj-track {
+  block-size: 8px;
+  border-radius: 999px;
+  background: var(--bg-slate);
+  overflow: hidden;
+}
+
+.proj-fill {
+  display: block;
+  block-size: 100%;
+  background: linear-gradient(90deg, var(--tier-color, var(--blue-zone)), var(--gold-bright));
+}
+
+.proj-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+.carry-layout {
+  display: grid;
+  gap: 1.25rem;
+}
+
+@media (min-width: 960px) {
+  .carry-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  }
+}
+
+.carry-list {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.carry-row {
+  display: grid;
+  grid-template-columns: 28px auto minmax(0, 1fr) auto;
+  gap: 0.65rem;
+  align-items: center;
+  padding: 0.65rem 0.75rem;
+  border-radius: var(--radius-md);
+  background: rgba(6, 12, 23, 0.6);
+  border: 1px solid var(--border-subtle);
+}
+
+.carry-pos {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--gold-bright);
+  text-align: center;
+}
+
+.carry-bar-track {
+  block-size: 7px;
+  border-radius: 999px;
+  background: var(--bg-slate);
+  overflow: hidden;
+  margin-block-start: 0.25rem;
+}
+
+.carry-bar-fill {
+  display: block;
+  block-size: 100%;
+  background: linear-gradient(90deg, var(--blue-zone), var(--gold-bright));
+}
+
+.carry-score-col {
+  text-align: right;
+  font-family: var(--font-mono);
+}
+
+.carry-score-col strong {
+  display: block;
+  font-size: 1.1rem;
+  color: var(--gold-bright);
+}
+
+.carry-score-col span {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.formula-details,
+.evo-detail-collapse {
+  margin-block-start: 1rem;
+  font-size: 0.86rem;
+  color: var(--text-muted);
+}
+
+.formula-details summary,
+.evo-detail-collapse summary {
+  cursor: pointer;
+  min-block-size: 40px;
+  display: flex;
+  align-items: center;
+  color: var(--gold-bright);
+  font-weight: 600;
+}
+
+.delta-rank-pill {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--text-muted);
+}
+
+.delta-rank-pill--changed {
+  color: var(--pos);
+}
+
+.chart-svg-wrap--zoom {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.chart-zoom-body {
+  overflow-x: auto;
+}
+
+/* ==========================================================================
+   Premios (Botín destacado + Tablero completo 13)
+   ========================================================================== */
+.awards-block {
+  margin-block-start: 1.25rem;
+}
+
+.awards-block-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-block-end: 0.85rem;
+}
+
+.awards-block-head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.65rem;
+}
+
+.awards-board-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 0.85rem;
+}
+
+.award-tile {
+  padding: 0.9rem;
+  border-radius: var(--radius-md);
+  background: rgba(11, 20, 38, 0.82);
+  border: 1px solid var(--border-strong);
+  display: grid;
+  gap: 0.45rem;
+}
+
+.award-tile--roast {
+  border-color: color-mix(in oklab, #d97706 50%, var(--border-subtle));
+}
+
+.award-tile--mvp {
+  border-color: var(--gold-bright);
+  box-shadow: 0 0 20px rgba(242, 207, 102, 0.2);
+}
+
+.award-tile-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--gold-bright);
+}
+
+.award-tile-player {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.award-tile-val {
+  font-family: var(--font-display);
+  font-size: 1.7rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.award-tile-detail {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.news-card--compact {
+  margin-block-start: 1.35rem;
+}
+
+/* ==========================================================================
+   Expediente Individual (#jugador/<gamertag>)
+   ========================================================================== */
+.dossier-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-block-end: 1rem;
+}
+
+.dossier-quick-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.dossier-grid {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.dossier-hero {
+  display: grid;
+  gap: 1.2rem;
+  align-items: center;
+}
+
+@media (min-width: 760px) {
+  .dossier-hero {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+}
+
+.dossier-identity h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2.1rem, 5vw, 3rem);
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.dossier-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.dossier-two-col {
+  display: grid;
+  gap: 1.25rem;
+}
+
+@media (min-width: 860px) {
+  .dossier-two-col {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.dossier-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 0.55rem;
+}
+
+.dossier-stat-box {
+  padding: 0.65rem 0.55rem;
+  border-radius: var(--radius-sm);
+  background: rgba(6, 12, 23, 0.62);
+  border: 1px solid var(--border-subtle);
+  text-align: center;
+}
+
+.dossier-stat-box span {
+  display: block;
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+.dossier-stat-box strong {
+  font-family: var(--font-mono);
+  font-size: 1.05rem;
+  color: var(--text-primary);
+}
+
+.dossier-attrs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+@media (min-width: 600px) {
+  .dossier-attrs {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+.dossier-attr-pill {
+  padding: 0.5rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid color-mix(in oklab, var(--gold) 30%, var(--border-subtle));
+  background: rgba(6, 12, 23, 0.65);
+  text-align: center;
+  font-family: var(--font-mono);
+}
+
+.dossier-attr-pill strong {
+  display: block;
+  font-size: 1.3rem;
+  color: var(--gold-bright);
+}
+
+.dossier-attr-pill span {
+  font-size: 0.68rem;
+  color: var(--text-muted);
+}
+
+.personal-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  justify-content: center;
+  margin-block-start: 0.5rem;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.personal-chart-legend i {
+  display: inline-block;
+  inline-size: 16px;
+  block-size: 3px;
+  margin-inline-end: 0.35rem;
+  vertical-align: middle;
+}
+
+.personal-chart-legend i.is-dashed {
+  border-block-start: 2px dashed #94a3b8;
+  block-size: 0;
+}
+
+.timeline-list {
+  display: grid;
+  gap: 0.55rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.timeline-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: var(--radius-sm);
+  border-inline-start: 3px solid var(--tier-color, var(--blue-zone));
+  background: rgba(6, 12, 23, 0.55);
+  font-size: 0.86rem;
+}
+
+.vs-avg-row {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr) 86px;
+  gap: 0.6rem;
+  align-items: center;
+  margin-block-end: 0.55rem;
+  font-size: 0.84rem;
+}
+
+.vs-avg-track {
+  block-size: 8px;
+  border-radius: 999px;
+  background: var(--bg-slate);
+  overflow: hidden;
+}
+
+.vs-avg-fill {
+  display: block;
+  block-size: 100%;
+  background: var(--blue-zone);
+}
+
+.vs-avg-fill.is-pos { background: var(--pos); }
+.vs-avg-fill.is-neg { background: var(--neg); }
+
+.medals-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.medal-chip {
+  padding: 0.35rem 0.7rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--gold) 14%, rgba(6, 12, 23, 0.78));
+  border: 1px solid color-mix(in oklab, var(--gold) 45%, transparent);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.medal-chip.is-roast {
+  background: color-mix(in oklab, #d97706 16%, rgba(6, 12, 23, 0.78));
+  border-color: color-mix(in oklab, #d97706 50%, transparent);
+}
+
+/* ==========================================================================
+   Foto grupal modal
+   ========================================================================== */
+.squad-photo-figure {
+  margin: 0;
+  text-align: center;
+}
+
+.squad-photo-figure img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong);
+}
+
+.squad-photo-figure figcaption {
+  margin-block-start: 0.65rem;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+/* ==========================================================================
+   Skeletons accesibles (oklab + forced-colors)
+   ========================================================================== */
+.skeleton[aria-busy="true"] {
+  --skeleton-tone: color-mix(in oklab, var(--bg-panel) 84%, var(--text-primary));
+  --skeleton-highlight: color-mix(in oklab, var(--bg-panel) 68%, var(--text-primary));
+}
+
+.skeleton[aria-busy="true"] :is(.kpi-value, .kpi-label, .kpi-sub, h2, h3, p, button, .avatar) {
+  color: transparent !important;
+  background-color: var(--skeleton-tone) !important;
+  border-color: transparent !important;
+  border-radius: 8px;
+  user-select: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes skelShimmer {
+    from { background-position: 200% 0; }
+    to { background-position: -200% 0; }
+  }
+
+  .skeleton[aria-busy="true"] :is(.kpi-value, .kpi-label, .kpi-sub, h2, h3, p) {
+    background-image: linear-gradient(
+      110deg,
+      transparent 20%,
+      var(--skeleton-highlight) 50%,
+      transparent 80%
+    );
+    background-size: 200% 100%;
+    background-attachment: fixed;
+    animation: skelShimmer 1.8s linear infinite;
+  }
+}
+
+@media (forced-colors: active) {
+  .skeleton[aria-busy="true"] {
+    --skeleton-tone: GrayText;
+    --skeleton-highlight: GrayText;
+  }
+  .skeleton[aria-busy="true"] :is(.kpi-value, .kpi-label, .kpi-sub, h2, h3, p, button, .avatar) {
+    forced-color-adjust: none;
+  }
+}
+
+/* ==========================================================================
+   Bottom Nav móvil de 5 pestañas + safe-area + espacio footer
+   ========================================================================== */
+.bottom-nav--v2 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  padding-block-end: max(0.5rem, env(safe-area-inset-bottom, 0px));
+  padding-inline-start: max(0.25rem, env(safe-area-inset-left, 0px));
+  padding-inline-end: max(0.25rem, env(safe-area-inset-right, 0px));
+  z-index: 40;
+}
+
+.bottom-nav--v2 a {
+  min-block-size: 56px;
+}
+
+.bottom-nav--v2 a[aria-current="page"] {
+  color: var(--gold-bright);
+  background: color-mix(in oklab, var(--gold) 14%, transparent);
+  border-radius: 10px;
+}
+
+.topbar-nav a[aria-current="page"] {
+  color: var(--gold-bright);
+  border-block-end: 2px solid var(--gold);
+}
+
+@media (max-width: 899px) {
+  .footer--v2 {
+    padding-block-end: calc(var(--bottom-nav-h) + 2.5rem + env(safe-area-inset-bottom, 0px));
+  }
+  .duel-split-header {
+    grid-template-columns: 1fr;
+    text-align: center;
+  }
+  .duel-scoreboard {
+    justify-content: center;
+  }
+}
+
+@media (min-width: 900px) {
+  .footer--v2 {
+    padding-inline-end: 12rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .hero-squad-showcase {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .ut-grid {
+    grid-template-columns: 1fr;
+  }
+  .vs-avg-row {
+    grid-template-columns: 78px minmax(0, 1fr) 74px;
+  }
+}
