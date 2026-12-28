@@ -1,3 +1,4 @@
+import { initCarrilla } from './carrilla.js';
 import {initLeague,renderLeague} from './liga.js';
 import {buildLedger} from './ledger.js';
 import {renderFame,renderCareer,periodSummary} from './fame.js';
@@ -1125,6 +1126,7 @@ async function init() {
   setupSortableTable();
   setupEvents();
   initLeague(state,showToast);
+  initCarrilla(state, showToast);
   setupHolographicTilt();
   await initGroupPhoto();
 
