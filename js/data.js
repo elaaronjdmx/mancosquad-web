@@ -185,15 +185,29 @@ export function normalizePayload(rawPayload, { isDemoFallback = false } = {}) {
       ? rawPayload.history
       : [];
 
-  const resumenActual = summaryRaw.map(normalizePlayerRow).sort((a, b) => b.rp - a.rp);
+  const isValidRawRow = (r) =>
+    Boolean(r && typeof r === 'object' && String(r.gamertag ?? r.Gamertag ?? '').trim().length > 0);
+
+  const resumenActual = summaryRaw
+    .filter(isValidRawRow)
+    .map(normalizePlayerRow)
+    .sort((a, b) => b.rp - a.rp);
   const currentByTag = new Map(
     resumenActual.map((r) => [r.gamertag.toLowerCase(), r])
   );
 
+  const seenHistoryKey = new Set();
   const historialRawSorted = historyRaw
+    .filter(isValidRawRow)
     .map(normalizeHistoryRow)
     .filter((r) => Boolean(r.date) && Boolean(r.gamertag))
-    .sort((a, b) => a.date.localeCompare(b.date) || b.rp - a.rp);
+    .sort((a, b) => a.date.localeCompare(b.date) || b.rp - a.rp)
+    .filter((r) => {
+      const k = `${r.date}|${r.gamertag.toLowerCase()}`;
+      if (seenHistoryKey.has(k)) return false;
+      seenHistoryKey.add(k);
+      return true;
+    });
 
   // Regla general cronológica anti-falsos cambios de rango:
   // si Δ RP === 0 && Δ Partidas === 0 respecto al corte previo del jugador,
@@ -320,7 +334,17 @@ export function readCachedPayload(storage) {
     const raw = store.getItem(CLAN_CONFIG.storageKeys.cachedPayload);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object' || parsed.isDemoFallback === true) {
+    if (
+      !parsed ||
+      typeof parsed !== 'object' ||
+      parsed.ok === false ||
+      parsed.isDemoFallback === true ||
+      parsed.isDemoFallback === 'true'
+    ) {
+      return null;
+    }
+    const rawSummary = parsed.resumenActual ?? parsed.summary;
+    if (!Array.isArray(rawSummary) || rawSummary.length === 0) {
       return null;
     }
     const normalized = normalizePayload(parsed, { isDemoFallback: false });
@@ -338,10 +362,21 @@ export function readCachedPayload(storage) {
  */
 export function writeCachedPayload(payload, storage) {
   try {
-    if (!payload || typeof payload !== 'object' || payload.isDemoFallback === true) {
+    if (
+      !payload ||
+      typeof payload !== 'object' ||
+      payload.ok === false ||
+      payload.isDemoFallback === true ||
+      payload.isDemoFallback === 'true'
+    ) {
       return false;
     }
-    if (!Array.isArray(payload.resumenActual) || payload.resumenActual.length === 0) {
+    const rawSummary = payload.resumenActual ?? payload.summary;
+    if (!Array.isArray(rawSummary) || rawSummary.length === 0) {
+      return false;
+    }
+    const normalized = normalizePayload(payload, { isDemoFallback: false });
+    if (!Array.isArray(normalized.resumenActual) || normalized.resumenActual.length === 0) {
       return false;
     }
     const store = getSafeStorage(storage);
@@ -481,7 +516,7 @@ export function computeWeeklyEvolution(history, fromDate, toDate, currentPlayers
 
   history.forEach((row) => {
     const key = row.gamertag.toLowerCase();
-    if (fromDate && row.date === fromDate) {
+    if (fromDate && fromDate !== toDate && row.date === fromDate) {
       fromMap.set(key, row);
     }
     if (row.date === toDate) {
@@ -491,7 +526,7 @@ export function computeWeeklyEvolution(history, fromDate, toDate, currentPlayers
 
   const rows = [];
   toMap.forEach((currRaw, key) => {
-    const prev = fromMap.get(key) || null;
+    const prev = fromDate && fromDate === toDate ? null : fromMap.get(key) || null;
     const deltaRp = prev ? currRaw.rp - prev.rp : 0;
     const deltaRounds = prev ? currRaw.rounds - prev.rounds : 0;
     const deltaKills = prev ? currRaw.kills - prev.kills : 0;
@@ -797,10 +832,10 @@ export function computeSquadAwards(currentPlayers, evolutionRows = []) {
   if (hasDeltas) {
     const activeEvos = evos.filter((e) => e.hasComparison && e.deltaRounds >= 1 && e.curr);
     if (activeEvos.length > 0) {
-      const maxRp = Math.max(1, ...evos.map((e) => Math.max(0, e.deltaRp)));
-      const maxKda = Math.max(0.01, ...evos.map((e) => Math.max(0, e.deltaKda)));
-      const maxDmg = Math.max(0.1, ...evos.map((e) => Math.max(0, e.deltaDamage)));
-      const maxWins = Math.max(1, ...evos.map((e) => Math.max(0, e.deltaWins)));
+      const maxRp = Math.max(1, ...activeEvos.map((e) => Math.max(0, e.deltaRp)));
+      const maxKda = Math.max(0.01, ...activeEvos.map((e) => Math.max(0, e.deltaKda)));
+      const maxDmg = Math.max(0.1, ...activeEvos.map((e) => Math.max(0, e.deltaDamage)));
+      const maxWins = Math.max(1, ...activeEvos.map((e) => Math.max(0, e.deltaWins)));
 
       const best = activeEvos
         .map((e) => {
@@ -1241,7 +1276,9 @@ export function computePlayerProfileAnalytics(gamertag, data, awardsObj = null) 
 
   const teamAvgSeries = snapshots
     .map((date) => {
-      const rowsAtDate = (data.historialSemanal || []).filter((h) => h.date === date);
+      const rowsAtDate = (Array.isArray(data.historialSemanal) ? data.historialSemanal : []).filter(
+        (h) => h.date === date
+      );
       if (rowsAtDate.length === 0) return null;
       const avg = computeTeamAverages(rowsAtDate);
       const avgWins = rowsAtDate.reduce((s, r) => s + (Number(r.wins) || 0), 0) / rowsAtDate.length;
@@ -1255,7 +1292,7 @@ export function computePlayerProfileAnalytics(gamertag, data, awardsObj = null) 
     })
     .filter(Boolean);
 
-  // Mejor corte consecutivo (mayor Δ RP, desempate Δ Wins y Δ KDA)
+  // Mejor corte consecutivo con actividad positiva (mayor Δ RP, desempate Δ Wins y Δ KDA)
   let bestCut = null;
   let maxRpJump = null;
   for (let i = 1; i < history.length; i++) {
@@ -1268,10 +1305,11 @@ export function computePlayerProfileAnalytics(gamertag, data, awardsObj = null) 
     const deltaRounds = curr.rounds - prev.rounds;
     const cut = { fromDate: prev.date, toDate: curr.date, deltaRp, deltaWins, deltaKda, deltaDmg, deltaRounds };
     if (
-      !bestCut ||
-      cut.deltaRp > bestCut.deltaRp ||
-      (cut.deltaRp === bestCut.deltaRp && cut.deltaWins > bestCut.deltaWins) ||
-      (cut.deltaRp === bestCut.deltaRp && cut.deltaWins === bestCut.deltaWins && cut.deltaKda > bestCut.deltaKda)
+      (deltaRp > 0 || deltaWins > 0) &&
+      (!bestCut ||
+        cut.deltaRp > bestCut.deltaRp ||
+        (cut.deltaRp === bestCut.deltaRp && cut.deltaWins > bestCut.deltaWins) ||
+        (cut.deltaRp === bestCut.deltaRp && cut.deltaWins === bestCut.deltaWins && cut.deltaKda > bestCut.deltaKda))
     ) {
       bestCut = cut;
     }
@@ -1386,7 +1424,9 @@ export function computeDuelAnalysis(playerA, playerB) {
     if (va > vb) scoreA++;
     else if (vb > va) scoreB++;
 
-    const share = va + vb <= 0 ? 0.5 : va / (va + vb);
+    const posA = Math.max(0, va);
+    const posB = Math.max(0, vb);
+    const share = posA + posB <= 0 ? 0.5 : posA / (posA + posB);
     weightedA += m.weight * share;
     return { key: m.key, label: m.label, va, vb, fmt: m.fmt };
   });

@@ -484,33 +484,38 @@ export function buildDamageKillsScatterSvg({ players = [], avgDamage = 0, avgKpr
   const maxKpr = Math.max(1.6, ...list.map((p) => Number(p.kpr) || 0)) * 1.16;
 
   const W = 720;
-  const H = 360;
+  const H = 400;
   const padL = 62;
-  const padR = 28;
-  const padT = 30;
-  const padB = 50;
+  const padR = 30;
+  const padT = 36;
+  const padB = 56;
   const plotW = W - padL - padR;
   const plotH = H - padT - padB;
 
-  const xFor = (dmg) => padL + Math.max(0, Math.min(1, dmg / maxDmg)) * plotW;
-  const yFor = (kpr) => padT + plotH - Math.max(0, Math.min(1, kpr / maxKpr)) * plotH;
+  const xFor = (dmg) => padL + Math.max(0.06, Math.min(0.94, dmg / maxDmg)) * plotW;
+  const yFor = (kpr) => padT + plotH - Math.max(0.08, Math.min(0.92, kpr / maxKpr)) * plotH;
 
   const avgX = xFor(Number(avgDamage) || 0);
   const avgY = yFor(Number(avgKpr) || 0);
 
+  // Pequeño ajuste vertical si dos etiquetas de burbujas quedan muy cerca
+  const placed = [];
   const nodes = list
     .map((p) => {
       const dmg = Number(p.avgDamage) || 0;
       const kpr = Number(p.kpr) || 0;
       const x = xFor(dmg);
       const y = yFor(kpr);
+      const near = placed.some((pt) => Math.hypot(pt.x - x, pt.y - y) < 42);
+      placed.push({ x, y });
+      const labelY = near ? y - 24 : y + 30;
       const color = p.chartColor || '#38bdf8';
       const tip = `${p.nickname}: ${dmg.toFixed(1)} Daño prom. · ${kpr.toFixed(2)} Kills/p`;
       return `
         <g class="chart-node scatter-node" tabindex="0" role="button" data-open-profile="${escapeHtml(p.gamertag)}" aria-label="${escapeHtml(tip)}" data-tooltip="${escapeHtml(tip)}">
-          <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="18" fill="${color}" fill-opacity="0.24" stroke="${color}" stroke-width="2.2" />
-          <text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="middle" fill="#f8fafc" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="12.5">${escapeHtml(p.initials || String(p.nickname || '??').slice(0, 2).toUpperCase())}</text>
-          <text x="${x.toFixed(1)}" y="${(y + 30).toFixed(1)}" text-anchor="middle" fill="#dce6f4" font-family="Inter, sans-serif" font-size="11">${escapeHtml(p.nickname)}</text>
+          <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="17" fill="${color}" fill-opacity="0.24" stroke="${color}" stroke-width="2.2" />
+          <text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="middle" fill="#f8fafc" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="12">${escapeHtml(p.initials || String(p.nickname || '??').slice(0, 2).toUpperCase())}</text>
+          <text x="${x.toFixed(1)}" y="${labelY.toFixed(1)}" text-anchor="middle" fill="#dce6f4" font-family="Inter, sans-serif" font-size="11">${escapeHtml(p.nickname)}</text>
         </g>
       `;
     })
@@ -523,12 +528,12 @@ export function buildDamageKillsScatterSvg({ players = [], avgDamage = 0, avgKpr
       <line x1="${avgX.toFixed(1)}" y1="${padT}" x2="${avgX.toFixed(1)}" y2="${padT + plotH}" stroke="#d4af37" stroke-opacity="0.45" stroke-dasharray="5 5" />
       <line x1="${padL}" y1="${avgY.toFixed(1)}" x2="${padL + plotW}" y2="${avgY.toFixed(1)}" stroke="#d4af37" stroke-opacity="0.45" stroke-dasharray="5 5" />
 
-      <text x="${padL + plotW - 10}" y="${padT + 18}" text-anchor="end" fill="#f2cf66" font-size="11.5" font-weight="600" opacity="0.88">Carreador letal</text>
-      <text x="${padL + 10}" y="${padT + 18}" text-anchor="start" fill="#38bdf8" font-size="11.5" font-weight="600" opacity="0.85">Agresivo</text>
-      <text x="${padL + plotW - 10}" y="${padT + plotH - 10}" text-anchor="end" fill="#34d399" font-size="11.5" font-weight="600" opacity="0.85">Soporte eficiente</text>
-      <text x="${padL + 10}" y="${padT + plotH - 10}" text-anchor="start" fill="#bac9de" font-size="11.5" font-weight="600" opacity="0.8">En calentamiento</text>
+      <text x="${padL + plotW - 10}" y="${padT - 10}" text-anchor="end" fill="#f2cf66" font-size="11.5" font-weight="600" opacity="0.9">Carreador letal</text>
+      <text x="${padL + 10}" y="${padT - 10}" text-anchor="start" fill="#38bdf8" font-size="11.5" font-weight="600" opacity="0.88">Agresivo</text>
+      <text x="${padL + plotW - 10}" y="${padT + plotH + 18}" text-anchor="end" fill="#34d399" font-size="11.5" font-weight="600" opacity="0.88">Soporte eficiente</text>
+      <text x="${padL + 10}" y="${padT + plotH + 18}" text-anchor="start" fill="#bac9de" font-size="11.5" font-weight="600" opacity="0.85">En calentamiento</text>
 
-      <text x="${padL + plotW / 2}" y="${H - 12}" text-anchor="middle" fill="#bac9de" font-size="12.5">Daño promedio por partida →</text>
+      <text x="${padL + plotW / 2}" y="${H - 10}" text-anchor="middle" fill="#bac9de" font-size="12.5">Daño promedio por partida →</text>
       <text x="18" y="${padT + plotH / 2}" text-anchor="middle" fill="#bac9de" font-size="12.5" transform="rotate(-90 18 ${padT + plotH / 2})">Kills / partida →</text>
 
       ${nodes}
@@ -552,21 +557,30 @@ function bindChartTooltips(container) {
   const tooltip = container.querySelector('.chart-tooltip');
   if (!wrap || !tooltip) return;
 
+  let activeNode = null;
+
   const show = (node) => {
     const text = node.getAttribute('data-tooltip');
     if (!text) return;
+    activeNode = node;
     tooltip.textContent = text;
     tooltip.hidden = false;
 
     const wrapRect = wrap.getBoundingClientRect();
     const nodeRect = node.getBoundingClientRect();
-    const left = nodeRect.left - wrapRect.left + nodeRect.width / 2;
-    const top = nodeRect.top - wrapRect.top - 10;
-    tooltip.style.left = `${Math.max(96, Math.min(wrapRect.width - 96, left))}px`;
-    tooltip.style.top = `${Math.max(8, top)}px`;
+    const halfW = Math.min(130, Math.max(60, tooltip.offsetWidth / 2 || 80));
+    const rawLeft = nodeRect.left - wrapRect.left + nodeRect.width / 2;
+    const rawTop = nodeRect.top - wrapRect.top - 10;
+    const flipBelow = rawTop < 56;
+    const minLeft = halfW + 8;
+    const maxLeft = Math.max(minLeft, wrapRect.width - halfW - 8);
+    tooltip.style.left = `${Math.max(minLeft, Math.min(maxLeft, rawLeft))}px`;
+    tooltip.style.top = `${flipBelow ? nodeRect.bottom - wrapRect.top + 10 : rawTop}px`;
+    tooltip.style.transform = flipBelow ? 'translate(-50%, 0)' : 'translate(-50%, -100%)';
   };
 
   const hide = () => {
+    activeNode = null;
     tooltip.hidden = true;
   };
 
@@ -575,5 +589,15 @@ function bindChartTooltips(container) {
     node.addEventListener('focus', () => show(node));
     node.addEventListener('mouseleave', hide);
     node.addEventListener('blur', hide);
+    node.addEventListener('click', (e) => {
+      if (node.hasAttribute('data-open-profile')) return;
+      e.stopPropagation();
+      if (activeNode === node && !tooltip.hidden) hide();
+      else show(node);
+    });
+  });
+
+  container.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') hide();
   });
 }

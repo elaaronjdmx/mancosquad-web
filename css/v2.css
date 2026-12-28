@@ -247,12 +247,35 @@ p, li {
   display: grid;
   gap: 1.25rem;
   align-items: center;
+  min-inline-size: 0;
 }
 
-@media (min-width: 960px) {
+.hero-main,
+.hero-title-row,
+.hero-squad-panel {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.hero-title-row > div {
+  min-inline-size: 0;
+  flex: 1 1 190px;
+}
+
+#hero-title {
+  font-size: clamp(1.75rem, 7.6vw, 3.1rem);
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 1200px) {
   .hero-top-grid {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
     gap: 1.75rem;
+  }
+
+  #hero-title {
+    font-size: clamp(2.1rem, 3.2vw, 3.2rem);
   }
 }
 
@@ -493,6 +516,25 @@ p, li {
   align-items: center;
   gap: 0.85rem;
   margin-block-end: 1.15rem;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.evo-controls,
+.charts-metric-bar,
+.chart-panel,
+.evo-detail-collapse {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.evo-controls {
+  flex-wrap: wrap;
+}
+
+.evo-controls .select-field,
+.evo-controls select {
+  max-inline-size: 100%;
 }
 
 .filter-chips,
@@ -504,7 +546,7 @@ p, li {
 }
 
 .filter-chip {
-  min-block-size: 40px;
+  min-block-size: 44px;
   padding: 0.42rem 0.85rem;
   border-radius: 999px;
   border: 1px solid var(--border-strong);
@@ -543,7 +585,7 @@ p, li {
   --py: 50%;
   --cat-color: var(--cat-especial);
   perspective: 1200px;
-  min-block-size: 382px;
+  min-block-size: 460px;
 }
 
 .ut-card--inmortal { --cat-color: var(--cat-inmortal); }
@@ -558,7 +600,7 @@ p, li {
   position: relative;
   inline-size: 100%;
   block-size: 100%;
-  min-block-size: 382px;
+  min-block-size: 460px;
   transform-style: preserve-3d;
   transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -594,11 +636,40 @@ p, li {
     0 14px 34px rgba(0, 0, 0, 0.55);
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes mvpPulseGlow {
+    0%, 100% {
+      box-shadow:
+        0 0 0 1px rgba(242, 207, 102, 0.5),
+        0 0 22px rgba(212, 175, 55, 0.28),
+        0 14px 34px rgba(0, 0, 0, 0.55);
+    }
+    50% {
+      box-shadow:
+        0 0 0 1px rgba(242, 207, 102, 0.8),
+        0 0 34px rgba(242, 207, 102, 0.48),
+        0 14px 34px rgba(0, 0, 0, 0.55);
+    }
+  }
+
+  .ut-card.is-mvp .ut-face {
+    animation: mvpPulseGlow 3.6s ease-in-out infinite;
+  }
+}
+
 .ut-front {
   cursor: pointer;
   appearance: none;
   font: inherit;
   inline-size: 100%;
+}
+
+.ut-front:focus-visible,
+.ut-card:has(.ut-front:focus-visible) .ut-front {
+  outline: none;
+  box-shadow:
+    inset 0 0 0 3px var(--gold-bright),
+    0 12px 30px rgba(0, 0, 0, 0.45);
 }
 
 .ut-front::after {
@@ -624,8 +695,43 @@ p, li {
 
 .ut-back {
   transform: rotateY(180deg);
-  justify-content: space-between;
-  padding-block-end: 1.85rem;
+  justify-content: flex-start;
+  gap: 0.45rem;
+  padding: 1.05rem 0.9rem 2.9rem;
+}
+
+.ut-back .card-back-grid {
+  gap: 0.3rem;
+  margin: 0;
+}
+
+.ut-back .card-back-grid > div {
+  padding: 0.28rem 0.35rem;
+}
+
+.ut-back .card-back-delta {
+  margin-block: 0.15rem 0;
+  font-size: 0.72rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ut-card-inner {
+    transform-style: flat;
+    transition: none;
+  }
+  .ut-card.is-flipped .ut-card-inner {
+    transform: none;
+  }
+  .ut-back {
+    transform: none;
+    display: none;
+  }
+  .ut-card.is-flipped .ut-front {
+    display: none;
+  }
+  .ut-card.is-flipped .ut-back {
+    display: flex;
+  }
 }
 
 .ut-mvp-ribbon {
@@ -752,7 +858,7 @@ p, li {
 }
 
 .ut-back-actions .btn {
-  min-block-size: 40px;
+  min-block-size: 44px;
   justify-content: center;
   font-size: 0.8rem;
 }
@@ -777,6 +883,13 @@ p, li {
 
 .duel-fighter--a { animation: slideInLeft 300ms ease-out; }
 .duel-fighter--b { animation: slideInRight 300ms ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  .duel-fighter--a,
+  .duel-fighter--b {
+    animation: none;
+  }
+}
 
 @keyframes slideInLeft {
   from { opacity: 0; transform: translateX(-16px); }
@@ -898,7 +1011,7 @@ p, li {
 }
 
 .duel-history-chip {
-  min-block-size: 40px;
+  min-block-size: 44px;
   padding: 0.38rem 0.75rem;
   border-radius: 999px;
   background: rgba(6, 12, 23, 0.65);
@@ -1038,7 +1151,7 @@ p, li {
 .formula-details summary,
 .evo-detail-collapse summary {
   cursor: pointer;
-  min-block-size: 40px;
+  min-block-size: 44px;
   display: flex;
   align-items: center;
   color: var(--gold-bright);
@@ -1113,8 +1226,10 @@ p, li {
 
 .award-tile-top {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
+  gap: 0.5rem;
   font-size: 0.78rem;
   font-weight: 700;
   color: var(--gold-bright);
@@ -1402,7 +1517,6 @@ p, li {
       transparent 80%
     );
     background-size: 200% 100%;
-    background-attachment: fixed;
     animation: skelShimmer 1.8s linear infinite;
   }
 }
@@ -1418,6 +1532,36 @@ p, li {
 }
 
 /* ==========================================================================
+   Etiquetas móviles para tablas y legibilidad de gráficas
+   ========================================================================== */
+#full-stats-table {
+  --label-2: "Rango";
+  --label-3: "RP";
+  --label-4: "Partidas";
+  --label-5: "Kills";
+  --label-6: "Deaths";
+  --label-7: "Assists";
+  --label-8: "Wins";
+  --label-9: "Win %";
+  --label-10: "Daño prom.";
+  --label-11: "KDA";
+}
+
+#evo-delta-table {
+  --label-2: "Rango";
+  --label-3: "Δ RP";
+  --label-4: "Δ Partidas";
+  --label-5: "Δ Wins";
+  --label-6: "Δ Daño";
+  --label-7: "Δ KDA";
+}
+
+.chart-grid text,
+.chart-x-tick text {
+  font-size: 12.5px;
+}
+
+/* ==========================================================================
    Bottom Nav móvil de 5 pestañas + safe-area + espacio footer
    ========================================================================== */
 .bottom-nav--v2 {
@@ -1425,7 +1569,7 @@ p, li {
   padding-block-end: max(0.5rem, env(safe-area-inset-bottom, 0px));
   padding-inline-start: max(0.25rem, env(safe-area-inset-left, 0px));
   padding-inline-end: max(0.25rem, env(safe-area-inset-right, 0px));
-  z-index: 40;
+  z-index: 50;
 }
 
 .bottom-nav--v2 a {
@@ -1462,9 +1606,54 @@ p, li {
   }
 }
 
+@media (max-width: 480px) {
+  .evo-controls {
+    inline-size: 100%;
+    gap: 0.45rem;
+  }
+  .evo-controls .select-field {
+    flex: 1 1 120px;
+    min-inline-size: 0;
+  }
+  .evo-controls select {
+    inline-size: 100%;
+    min-inline-size: 0;
+  }
+  .evo-vs {
+    display: none;
+  }
+  .charts-metric-bar {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .charts-metric-bar .metric-tabs {
+    flex-wrap: wrap;
+  }
+  .chart-panel-header {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+}
+
 @media (max-width: 420px) {
+  .hero-squad-panel {
+    padding-inline: 0.65rem;
+  }
   .hero-squad-showcase {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.35rem;
+  }
+  .squad-member-chip {
+    min-inline-size: 0;
+    padding: 0.4rem 0.1rem;
+  }
+  .squad-member-chip .avatar--sm {
+    inline-size: 38px;
+    block-size: 38px;
+  }
+  .squad-member-nick {
+    font-size: 0.65rem;
+    overflow-wrap: anywhere;
   }
   .ut-grid {
     grid-template-columns: 1fr;

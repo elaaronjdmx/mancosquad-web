@@ -139,6 +139,7 @@ export function renderHeroMeta(data, { mvpGamertag = null, statusMode = 'live' }
       loading: { cls: 'status-pill status-pill--sync', text: 'Cargando…' },
       syncing: { cls: 'status-pill status-pill--sync', text: 'Actualizando…' },
       live: { cls: 'status-pill status-pill--live', text: 'Conectado en vivo' },
+      cached: { cls: 'status-pill status-pill--demo', text: 'Caché local' },
       offline: { cls: 'status-pill status-pill--demo', text: 'Respaldo local' },
     };
     const m = modeMap[statusMode] || (data.isDemoFallback ? modeMap.offline : modeMap.live);
@@ -426,7 +427,7 @@ export function renderUltimateCards(
               <span class="ut-flip-hint">Toca para voltear ↻</span>
             </button>
 
-            <div class="ut-face ut-back" aria-hidden="true">
+            <div class="ut-face ut-back" aria-hidden="true" inert>
               <div class="card-top-row">
                 <strong>${escapeHtml(p.nickname)}</strong>
                 <span class="ut-cat-pill">${rating.ovr} OVR</span>
@@ -582,17 +583,23 @@ export function renderDuelHistory(entries, players) {
   };
 
   container.innerHTML = entries
-    .map(
-      (e) => `
+    .map((e) => {
+      const pctA = Math.max(0, Math.min(100, Math.round(Number(e?.pctA) || 0)));
+      const pctB = Math.max(0, Math.min(100, Math.round(Number(e?.pctB) || 0)));
+      const scoreA = Math.max(0, Math.round(Number(e?.scoreA) || 0));
+      const scoreB = Math.max(0, Math.round(Number(e?.scoreB) || 0));
+      const tagA = String(e?.a || '');
+      const tagB = String(e?.b || '');
+      return `
         <button
           type="button"
           class="duel-history-chip"
-          data-duel-history-load="${escapeHtml(e.a)}|${escapeHtml(e.b)}"
+          data-duel-history-load="${escapeHtml(tagA)}|${escapeHtml(tagB)}"
         >
-          ${escapeHtml(nickOf(e.a))} ${e.pctA}% vs ${e.pctB}% ${escapeHtml(nickOf(e.b))} (${e.scoreA}-${e.scoreB})
+          ${escapeHtml(nickOf(tagA))} ${pctA}% vs ${pctB}% ${escapeHtml(nickOf(tagB))} (${scoreA}-${scoreB})
         </button>
-      `
-    )
+      `;
+    })
     .join('');
 }
 
@@ -1079,6 +1086,7 @@ export function renderPlayerDossier(profile, allPlayers, { metricKey = 'rp', isM
           <h3 style="margin:1rem 0 0.5rem;">Récords y posición en el clan</h3>
           <div class="dossier-stats-grid">
             <div class="dossier-stat-box"><span>RP pico</span><strong>${records.peakRp.toLocaleString('es-MX')}</strong></div>
+            <div class="dossier-stat-box"><span>Salto RP</span><strong>${records.maxRpJump > 0 ? `+${records.maxRpJump}` : '0'}</strong></div>
             <div class="dossier-stat-box"><span>Mejor KDA</span><strong>${records.peakKda.toFixed(2)}</strong></div>
             <div class="dossier-stat-box"><span>Daño pico</span><strong>${records.peakAvgDamage.toFixed(1)}</strong></div>
             <div class="dossier-stat-box"><span>Rank RP</span><strong>#${clanRanks.rp}</strong></div>
@@ -1132,7 +1140,7 @@ export function renderPlayerDossier(profile, allPlayers, { metricKey = 'rp', isM
               <div class="vs-avg-row">
                 <span><strong>${escapeHtml(row.label)}</strong></span>
                 <div class="vs-avg-track"><span class="vs-avg-fill ${cls}" style="inline-size:${pctWidth}%;"></span></div>
-                <span style="text-align:right;font-family:var(--font-mono);">${escapeHtml(row.fmt(row.playerVal))} (${row.diffPct >= 0 ? '+' : ''}${row.diffPct}%)</span>
+                <span style="text-align:right;font-family:var(--font-mono);">${escapeHtml(row.fmt(row.playerVal))} (${row.diffPct > 0 ? '+' : ''}${row.diffPct}%)</span>
               </div>
             `;
           })

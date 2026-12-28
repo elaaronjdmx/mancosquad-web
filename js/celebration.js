@@ -183,7 +183,7 @@ export function launchConfetti(opts = {}) {
  */
 export function renderChickenDinnerBanner(
   winners,
-  { snapshotKey = '', periodLabel = '', onCelebrate = null } = {}
+  { snapshotKey = '', periodLabel = '', onCelebrate = null, autoBurst = true } = {}
 ) {
   const banner = document.getElementById('chicken-dinner-banner');
   if (!banner) return;
@@ -236,6 +236,8 @@ export function renderChickenDinnerBanner(
     launchCelebrationBurst({ originEl: celebrateBtn, theme: 'gold' });
     onCelebrate?.();
   });
+
+  if (!autoBurst) return;
 
   // Auto-confeti una sola vez por corte en la sesión actual
   const seenKey = `mancosquad_confetti_${snapshotKey || 'default'}`;

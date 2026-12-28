@@ -109,12 +109,26 @@ function saveSessionAirdrop(open) {
   }
 }
 
+function sanitizeDuelEntry(entry) {
+  if (!entry || typeof entry !== 'object') return null;
+  const a = typeof entry.a === 'string' ? entry.a.trim() : '';
+  const b = typeof entry.b === 'string' ? entry.b.trim() : '';
+  if (!a || !b) return null;
+  const scoreA = Math.max(0, Math.round(Number(entry.scoreA) || 0));
+  const scoreB = Math.max(0, Math.round(Number(entry.scoreB) || 0));
+  const pctA = Math.max(0, Math.min(100, Math.round(Number(entry.pctA) || 0)));
+  const pctB = Math.max(0, Math.min(100, Math.round(Number(entry.pctB) || 0)));
+  const ts = Number.isFinite(Number(entry.ts)) ? Number(entry.ts) : 0;
+  return { a, b, scoreA, scoreB, pctA, pctB, ts };
+}
+
 function readDuelHistory() {
   try {
     const raw = window.localStorage.getItem(CLAN_CONFIG.storageKeys.duelHistory);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.slice(0, 15) : [];
+    if (!Array.isArray(parsed)) return [];
+    return parsed.map(sanitizeDuelEntry).filter(Boolean).slice(0, 15);
   } catch {
     return [];
   }
@@ -122,26 +136,32 @@ function readDuelHistory() {
 
 function saveDuelHistory(entries) {
   try {
-    window.localStorage.setItem(CLAN_CONFIG.storageKeys.duelHistory, JSON.stringify(entries.slice(0, 15)));
+    const clean = (Array.isArray(entries) ? entries : []).map(sanitizeDuelEntry).filter(Boolean).slice(0, 15);
+    window.localStorage.setItem(CLAN_CONFIG.storageKeys.duelHistory, JSON.stringify(clean));
   } catch {
     // ignorar
   }
 }
 
 function pushDuelHistory(analysis) {
-  if (!analysis || !analysis.playerA?.gamertag || !analysis.playerB?.gamertag) return;
-  const next = {
-    a: analysis.playerA.gamertag,
-    b: analysis.playerB.gamertag,
+  const a = typeof analysis?.playerA?.gamertag === 'string' ? analysis.playerA.gamertag.trim() : '';
+  const b = typeof analysis?.playerB?.gamertag === 'string' ? analysis.playerB.gamertag.trim() : '';
+  if (!a || !b) return;
+  const next = sanitizeDuelEntry({
+    a,
+    b,
     scoreA: analysis.scoreA,
     scoreB: analysis.scoreB,
     pctA: analysis.pctA,
     pctB: analysis.pctB,
     ts: Date.now(),
-  };
+  });
+  if (!next) return;
   const head = state.duelHistory[0];
   if (
     head &&
+    typeof head.a === 'string' &&
+    typeof head.b === 'string' &&
     head.a.toLowerCase() === next.a.toLowerCase() &&
     head.b.toLowerCase() === next.b.toLowerCase()
   ) {
@@ -296,6 +316,7 @@ function bindLegendToggles(container) {
 
 function renderDuelPart({ recordHistory = false, celebrate = false } = {}) {
   if (!state.data) return;
+  syncDuelDefaults(state.data.resumenActual);
   renderDuelControls(state.data.resumenActual, state.duelA, state.duelB);
   const { analysis, commentary } = getDuelObjects();
   if (!analysis) return;
@@ -338,6 +359,7 @@ function renderAll({ animateInicio = false } = {}) {
     snapshotKey: `${state.fromDate}_${state.toDate}`,
     periodLabel: state.lastNews.periodLabel,
     onCelebrate: () => playChickenDinner(),
+    autoBurst: state.route.view === 'inicio',
   });
 
   renderClanNews(state.lastNews);
@@ -427,12 +449,16 @@ async function fetchAndApplyLive({ isManual = false } = {}) {
   } catch (err) {
     const msg = err?.message || 'No se pudo conectar con el servidor.';
     if (state.data) {
-      state.statusMode = state.data.isDemoFallback ? 'offline' : 'live';
+      state.statusMode = state.data.isDemoFallback ? 'offline' : 'cached';
       renderHeroMeta(state.data, {
         mvpGamertag: state.lastAwards?.mvpGamertag,
         statusMode: state.statusMode,
       });
-      if (isManual) showToast(`Sin conexión: conservando último corte real.`, 'info');
+      if (!state.data.isDemoFallback) {
+        const lastDate = state.data.lastUpdated || 'fecha previa';
+        showToast(`Sin conexión con el servidor — mostrando último corte real (${lastDate}).`, 'info');
+        announceStatus(`Sin conexión — mostrando último corte real (${lastDate}).`);
+      }
     } else {
       state.data = normalizePayload(FALLBACK_DATA, { isDemoFallback: true });
       state.statusMode = 'offline';
@@ -680,14 +706,14 @@ function setupEvents() {
     const url = (input?.value || '').trim();
     if (!url) {
       try { window.localStorage.removeItem(CLAN_CONFIG.storageKeys.endpointUrl); } catch {}
-      feedback.textContent = 'URL limpiada. Usando respaldo local.';
+      if (feedback) feedback.textContent = 'URL limpiada. Usando respaldo local.';
       state.data = normalizePayload(FALLBACK_DATA, { isDemoFallback: true });
       state.statusMode = 'offline';
       applyPeriodPreset('7d');
       renderAll();
       return;
     }
-    feedback.textContent = 'Probando conexión…';
+    if (feedback) feedback.textContent = 'Probando conexión…';
     try {
       const liveData = await fetchClanData(url);
       try { window.localStorage.setItem(CLAN_CONFIG.storageKeys.endpointUrl, url); } catch {}
@@ -699,7 +725,7 @@ function setupEvents() {
       document.getElementById('endpoint-dialog')?.close();
       showToast('Google Sheet conectado en vivo.', 'success');
     } catch (err) {
-      feedback.textContent = err?.message || 'Error al conectar.';
+      if (feedback) feedback.textContent = err?.message || 'Error al conectar.';
     }
   });
 
@@ -749,12 +775,18 @@ function setupEvents() {
     state.userChangedPeriod = true;
     state.periodPreset = 'custom';
     state.fromDate = e.target.value;
+    if (state.fromDate && state.toDate && state.fromDate > state.toDate) {
+      [state.fromDate, state.toDate] = [state.toDate, state.fromDate];
+    }
     renderAll();
   });
   document.getElementById('evo-to-select')?.addEventListener('change', (e) => {
     state.userChangedPeriod = true;
     state.periodPreset = 'custom';
     state.toDate = e.target.value;
+    if (state.fromDate && state.toDate && state.fromDate > state.toDate) {
+      [state.fromDate, state.toDate] = [state.toDate, state.fromDate];
+    }
     renderAll();
   });
 
@@ -900,7 +932,9 @@ function setupEvents() {
       const back = card.querySelector('.ut-back');
       front?.setAttribute('aria-pressed', String(flipped));
       front?.setAttribute('aria-hidden', String(flipped));
+      if (front) front.inert = flipped;
       back?.setAttribute('aria-hidden', String(!flipped));
+      if (back) back.inert = !flipped;
       playFlip();
       return;
     }

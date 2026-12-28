@@ -89,6 +89,7 @@ export function generateClanNews({ data, evolutionRows = [], awards = null, from
   }
 
   // Nota 2: Ascensos reales o Chicken Dinners
+  let destructorEmitted = false;
   if (ascensos.length > 0) {
     const names = ascensos.slice(0, 2).map((a) => `${a.nickname} (${a.prevRank} → ${a.currRank})`).join(' y ');
     items.push({
@@ -98,14 +99,16 @@ export function generateClanNews({ data, evolutionRows = [], awards = null, from
     });
   } else if (totalNewWins > 0) {
     const topWinEvo = evos.filter((e) => e.deltaWins > 0).sort((a, b) => b.deltaWins - a.deltaWins)[0];
+    const winUnit = topWinEvo && topWinEvo.deltaWins === 1 ? 'Win' : 'Wins';
     items.push({
       category: 'Victorias',
       emoji: '🐔',
       text: topWinEvo
-        ? `${topWinEvo.nickname} aporta ${formatSignedInt(topWinEvo.deltaWins)} Win en el periodo (${totalNewWins} victorias individuales sumadas en el clan).`
+        ? `${topWinEvo.nickname} aporta ${formatSignedInt(topWinEvo.deltaWins)} ${winUnit} en el periodo (${totalNewWins} victorias individuales sumadas en el clan).`
         : `El escuadrón celebró ${totalNewWins} nuevas victorias individuales en el periodo.`,
     });
   } else if (destructor) {
+    destructorEmitted = true;
     items.push({
       category: 'Fuego',
       emoji: '💥',
@@ -113,14 +116,17 @@ export function generateClanNews({ data, evolutionRows = [], awards = null, from
     });
   }
 
-  // Nota 3: Apoyo o Daño
-  if (medico && (!destructor || medico.player.gamertag !== destructor.player.gamertag)) {
+  // Nota 3: Apoyo o Daño (evita repetir Destructor)
+  const medTag = String(medico?.player?.gamertag || '').toLowerCase();
+  const destTag = String(destructor?.player?.gamertag || '').toLowerCase();
+  if (medico && (!destructor || medTag !== destTag)) {
     items.push({
       category: 'Apoyo',
       emoji: '🩹',
-      text: `${medico.player.nickname} sostiene al equipo con ${medico.primaryValue} asistencias (${medico.primaryLabel.toLowerCase()}): alguien tiene que rematar o salvar el día.`,
+      text: `${medico.player.nickname} sostiene al equipo con ${medico.primaryValue} en ${medico.primaryLabel.toLowerCase()}: alguien tiene que rematar o salvar el día.`,
     });
-  } else if (destructor) {
+  } else if (destructor && !destructorEmitted) {
+    destructorEmitted = true;
     items.push({
       category: 'Daño',
       emoji: '💥',
@@ -186,7 +192,7 @@ export function generateDuelCommentary(duelAnalysis, dateKey = '') {
     };
   }
 
-  const { playerA: a, playerB: b, ratingA, ratingB, pctA, pctB, winner, marginPct } = duelAnalysis;
+  const { playerA: a, playerB: b, ratingA, ratingB, scoreA, scoreB, pctA, pctB, winner, marginPct } = duelAnalysis;
   const seed = stableHash(`${a.gamertag}|${b.gamertag}|${dateKey}`);
 
   const winPlayer = winner === 'b' ? b : a;
@@ -210,6 +216,15 @@ export function generateDuelCommentary(duelAnalysis, dateKey = '') {
     };
   }
 
+  // Caso especial: 50% / 50% desempatado por marcador de categorías
+  if (marginPct === 0) {
+    return {
+      tone: 'tiebreak',
+      headline: `Desempate por categorías: ${winPlayer.nickname} (${scoreA}–${scoreB})`,
+      body: `Empataron 50% / 50% en superioridad ponderada, pero ${winPlayer.nickname} se lleva el triunfo gracias a dominar más categorías individuales (${scoreA}–${scoreB}).`,
+    };
+  }
+
   // Caso especial carrilla cariñosa cuando juega Monito (Carlosgtzmx)
   const involvesMonito =
     String(a.gamertag || '').toLowerCase() === 'carlosgtzmx' ||
@@ -229,16 +244,19 @@ export function generateDuelCommentary(duelAnalysis, dateKey = '') {
   }
 
   if (marginPct >= 20) {
+    const kdaDiff = winPlayer.kda - losePlayer.kda;
+    const blowoutTemplates = [
+      `${winPlayer.nickname} domina casi toda la tabla frente a ${losePlayer.nickname}. Alguien tendrá que pagar los Chicken Dinners de esta semana.`,
+    ];
+    if (kdaDiff > 0) {
+      blowoutTemplates.push(
+        `Superioridad clara de ${winPlayer.nickname}: con ${formatSignedFixed(kdaDiff, 2)} de diferencia en KDA, no dejó espacio para dudas.`
+      );
+    }
     return {
       tone: 'blowout',
       headline: `Paliza táctica de ${winPlayer.nickname} (${winPct}% vs ${losePct}%)`,
-      body: pick(
-        [
-          `${winPlayer.nickname} domina casi toda la tabla frente a ${losePlayer.nickname}. Alguien tendrá que pagar los Chicken Dinners de esta semana.`,
-          `Superioridad clara de ${winPlayer.nickname}: con ${formatSignedFixed(winPlayer.kda - losePlayer.kda, 2)} de diferencia en KDA, no dejó espacio para dudas.`,
-        ],
-        seed
-      ),
+      body: pick(blowoutTemplates, seed),
     };
   }
 

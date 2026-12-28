@@ -111,7 +111,7 @@ export function initRouter({ onRoute, getRoster } = {}) {
     const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     if (!isInitial && !reduceMotion && typeof document.startViewTransition === 'function') {
       const transition = document.startViewTransition(updateDom);
-      transition.finished.finally(focusTargetHeading);
+      transition.finished.then(focusTargetHeading, focusTargetHeading);
     } else {
       updateDom();
       focusTargetHeading();
