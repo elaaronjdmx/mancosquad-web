@@ -547,174 +547,872 @@ export function computeWeeklyEvolution(history, fromDate, toDate, currentPlayers
   return rows.sort((a, b) => b.deltaRp - a.deltaRp || b.deltaKda - a.deltaKda || b.curr.rp - a.curr.rp);
 }
 
-/**
- * Calcula los premios del Airdrop Semanal con datos 100% reales y SIN jugadores repetidos:
- *   1. `sniper` (Líder de Daño) se asigna primero para reservar al top de daño.
- *   2. `mvp` (MVP de Progreso / Escuadrón) entre jugadores aún no premiados.
- *   3. `winpct` (Mejor Win %) entre jugadores aún no premiados con wins > 0.
- *   4. `support` (Mejor apoyo / más assists) entre jugadores aún no premiados.
- *   5. `manco` (Manco de la semana, con humor amistoso) entre jugadores aún no premiados.
- * Omite automáticamente cualquier premio cuyo valor real sea <= 0.
- */
-export function computeAirdropAwards(currentPlayers, evolutionRows) {
-  const evoByTag = new Map((evolutionRows || []).map((e) => [e.gamertag.toLowerCase(), e]));
-  const hasDeltas = (evolutionRows || []).some(
-    (e) => e.hasComparison && (e.deltaRp !== 0 || e.deltaRounds !== 0 || e.deltaKda !== 0 || e.deltaDamage !== 0)
+function clamp(val, lo, hi) {
+  return Math.min(hi, Math.max(lo, Number.isFinite(val) ? val : lo));
+}
+
+/* ==========================================================================
+ * Ultimate Team: OVR (0–99), 6 atributos y categorías
+ * ========================================================================== */
+
+export const OVR_CATEGORIES = [
+  { min: 95, max: 99, id: 'inmortal', label: 'Inmortal', emoji: '🪐' },
+  { min: 90, max: 94, id: 'legendaria', label: 'Legendaria', emoji: '💎' },
+  { min: 85, max: 89, id: 'mitica', label: 'Mítica', emoji: '🔴' },
+  { min: 80, max: 84, id: 'epica', label: 'Épica', emoji: '🟣' },
+  { min: 70, max: 79, id: 'especial', label: 'Especial', emoji: '🔵' },
+  { min: 60, max: 69, id: 'veterano', label: 'Veterano', emoji: '🟢' },
+  { min: 0, max: 59, id: 'manco', label: 'Manco certificado', emoji: '🥔' },
+];
+
+export function getOvrCategory(ovr) {
+  const n = clamp(Math.round(Number(ovr) || 0), 0, 99);
+  return OVR_CATEGORIES.find((cat) => n >= cat.min) || OVR_CATEGORIES[OVR_CATEGORIES.length - 1];
+}
+
+export function computePlayerRating(player) {
+  const rounds = Number(player?.rounds) || 0;
+  if (rounds <= 0) {
+    return {
+      ovr: 0,
+      category: getOvrCategory(0),
+      attrs: { COM: 0, DMG: 0, SUR: 0, SUP: 0, WIN: 0, RNK: 0 },
+    };
+  }
+
+  const kills = Number(player?.kills) || 0;
+  const deaths = Number(player?.deaths) || 0;
+  const assists = Number(player?.assists) || 0;
+  const wins = Number(player?.wins) || 0;
+  const avgDamage = Number(player?.avgDamage) || 0;
+  const rp = Number(player?.rp) || 0;
+  const kda = computeKda(kills, assists, deaths, player?.kda);
+  const winPct = computeWinPct(wins, rounds);
+
+  const kpr = kills / rounds;
+  const apr = assists / rounds;
+  const dpr = deaths / rounds;
+  const adjWr = ((wins + 1.5) / (rounds + 10)) * 100;
+
+  const COM = clamp(Math.round(30 + 69 * Math.min(1, 0.65 * (kda / 2.8) + 0.35 * (kpr / 1.9))), 25, 99);
+  const DMG = clamp(Math.round(28 + 71 * Math.min(1, avgDamage / 300)), 25, 99);
+  const SUR = clamp(
+    Math.round(36 + 63 * (0.65 * clamp((1.25 - dpr) / 0.45, 0, 1) + 0.35 * Math.min(1, winPct / 25))),
+    30,
+    99
   );
-  const used = new Set();
-  const isFree = (gamertag) => !used.has(String(gamertag || '').toLowerCase());
-  const markUsed = (gamertag) => {
-    if (gamertag) used.add(String(gamertag).toLowerCase());
+  const SUP = clamp(Math.round(32 + 67 * Math.min(1, apr / 0.95)), 30, 99);
+  const WIN = wins === 0 ? 35 : clamp(Math.round(35 + 64 * Math.min(1, adjWr / 24)), 35, 99);
+  const RNK = clamp(Math.round(32 + 67 * clamp((rp - 900) / 1950, 0, 1)), 30, 99);
+
+  const ovr = clamp(
+    Math.round(0.24 * COM + 0.22 * DMG + 0.14 * SUR + 0.12 * SUP + 0.14 * WIN + 0.14 * RNK),
+    0,
+    99
+  );
+
+  return {
+    ovr,
+    category: getOvrCategory(ovr),
+    attrs: { COM, DMG, SUR, SUP, WIN, RNK },
   };
+}
 
-  // 1. Francotirador / Líder de Daño (se reserva primero para evitar duplicados)
-  const topSniper = currentPlayers
-    .filter((p) => p.avgDamage > 0 && isFree(p.gamertag))
-    .sort((a, b) => b.avgDamage - a.avgDamage || b.kills - a.kills)[0];
-  const sniperEvo = topSniper ? evoByTag.get(topSniper.gamertag.toLowerCase()) : null;
-  const sniperAward = topSniper
-    ? {
-        id: 'sniper',
-        eyebrow: 'Líder de daño',
-        player: topSniper,
-        metricValue: topSniper.avgDamage,
-        primaryValue: `${topSniper.avgDamage.toFixed(1)}`,
-        primaryLabel: 'Daño promedio por partida',
-        detail: `${topSniper.kills} kills en ${topSniper.rounds} partidas · ${topSniper.kda.toFixed(2)} KDA`,
-        deltaBadge:
-          sniperEvo && sniperEvo.hasComparison && sniperEvo.deltaDamage !== 0
-            ? `${formatSignedFixed(sniperEvo.deltaDamage, 1)} vs corte ant.`
-            : `${topSniper.kills} Kills`,
-      }
-    : null;
-  if (sniperAward) markUsed(sniperAward.player.gamertag);
+/* ==========================================================================
+ * Escalera oficial de RP Ranked PUBG Console (verificada con 34/35 filas reales)
+ * ========================================================================== */
 
-  // 2. MVP de Progreso (entre jugadores no repetidos)
+export const PUBG_RP_LADDER = [
+  { tier: 'Bronze', floor: 1000, ceiling: 1399, subTiers: [1000, 1100, 1200, 1300] },
+  { tier: 'Silver', floor: 1400, ceiling: 1799, subTiers: [1400, 1500, 1600, 1700] },
+  { tier: 'Gold', floor: 1800, ceiling: 2199, subTiers: [1800, 1900, 2000, 2100] },
+  { tier: 'Platinum', floor: 2200, ceiling: 2599, subTiers: [2200, 2300, 2400, 2500] },
+  { tier: 'Diamond', floor: 2600, ceiling: 2999, subTiers: [2600, 2700, 2800, 2900] },
+  { tier: 'Master', floor: 3000, ceiling: Infinity, subTiers: [3000] },
+];
+
+export function computeRankProjection(rpInput, deltaRp = 0) {
+  const rp = Math.round(Number(rpInput) || 0);
+  const delta = Number(deltaRp) || 0;
+
+  if (rp >= 3000) {
+    return {
+      currentLabel: 'Master',
+      currentFloor: 3000,
+      nextSubTier: 'Master',
+      rpToNextSubTier: 0,
+      nextMainTier: 'Master',
+      rpToNextMainTier: 0,
+      subTierProgressPct: 100,
+      isMaster: true,
+      estimatedCuts: null,
+    };
+  }
+
+  if (rp < 1000) {
+    const gap = Math.max(0, 1000 - rp);
+    return {
+      currentLabel: 'Bronze 4',
+      currentFloor: 0,
+      nextSubTier: 'Bronze 4',
+      rpToNextSubTier: gap,
+      nextMainTier: 'Silver 4',
+      rpToNextMainTier: Math.max(0, 1400 - rp),
+      subTierProgressPct: clamp(Math.round((rp / 1000) * 100), 0, 100),
+      isMaster: false,
+      estimatedCuts: delta > 0 ? Math.ceil(gap / delta) : null,
+    };
+  }
+
+  const tierIdx = Math.floor((rp - 1000) / 400);
+  const tierDef = PUBG_RP_LADDER[tierIdx];
+  const subIdx = Math.floor(((rp - 1000) % 400) / 100); // 0..3 -> 4..1
+  const subNum = 4 - subIdx;
+  const currentFloor = tierDef.floor + subIdx * 100;
+  const nextSubFloor = currentFloor + 100;
+  const rpToNextSubTier = Math.max(0, nextSubFloor - rp);
+
+  let nextSubTier;
+  if (subNum > 1) {
+    nextSubTier = `${tierDef.tier} ${subNum - 1}`;
+  } else {
+    const nextTierDef = PUBG_RP_LADDER[tierIdx + 1];
+    nextSubTier = nextTierDef.tier === 'Master' ? 'Master' : `${nextTierDef.tier} 4`;
+  }
+
+  const nextMainDef = PUBG_RP_LADDER[tierIdx + 1];
+  const nextMainTier = nextMainDef.tier === 'Master' ? 'Master' : `${nextMainDef.tier} 4`;
+  const rpToNextMainTier = Math.max(0, nextMainDef.floor - rp);
+
+  return {
+    currentLabel: `${tierDef.tier} ${subNum}`,
+    currentFloor,
+    nextSubTier,
+    rpToNextSubTier,
+    nextMainTier,
+    rpToNextMainTier,
+    subTierProgressPct: clamp(Math.round(((rp - currentFloor) / 100) * 100), 0, 100),
+    isMaster: false,
+    estimatedCuts: delta > 0 ? Math.ceil(rpToNextSubTier / delta) : null,
+  };
+}
+
+/* ==========================================================================
+ * Promedios del equipo, Carry Index y Contribución %
+ * ========================================================================== */
+
+export function computeTeamAverages(players) {
+  const list = Array.isArray(players) ? players : [];
+  if (list.length === 0) {
+    return { rp: 0, kda: 0, avgDamage: 0, winPct: 0, kpr: 0, apr: 0 };
+  }
+
+  const n = list.length;
+  const rp = list.reduce((s, p) => s + (Number(p.rp) || 0), 0) / n;
+  const kda = list.reduce((s, p) => s + (Number(p.kda) || 0), 0) / n;
+  const avgDamage = list.reduce((s, p) => s + (Number(p.avgDamage) || 0), 0) / n;
+  const winPct = list.reduce((s, p) => s + (Number(p.winPct) || 0), 0) / n;
+  const kpr =
+    list.reduce((s, p) => s + (p.rounds > 0 ? (Number(p.kills) || 0) / p.rounds : 0), 0) / n;
+  const apr =
+    list.reduce((s, p) => s + (p.rounds > 0 ? (Number(p.assists) || 0) / p.rounds : 0), 0) / n;
+
+  return {
+    rp: Math.round(rp),
+    kda: Number(kda.toFixed(2)),
+    avgDamage: Number(avgDamage.toFixed(1)),
+    winPct: Number(winPct.toFixed(1)),
+    kpr: Number(kpr.toFixed(2)),
+    apr: Number(apr.toFixed(2)),
+  };
+}
+
+export function computeCarryRanking(players) {
+  const list = Array.isArray(players) ? players : [];
+  if (list.length === 0) return [];
+
+  const enriched = list.map((p) => {
+    const rounds = Number(p.rounds) || 0;
+    const kpr = rounds > 0 ? (Number(p.kills) || 0) / rounds : 0;
+    const apr = rounds > 0 ? (Number(p.assists) || 0) / rounds : 0;
+    const totalDamage = (Number(p.avgDamage) || 0) * rounds;
+    const kda = computeKda(p.kills, p.assists, p.deaths, p.kda);
+    const winPct = Number(p.winPct ?? computeWinPct(p.wins, rounds)) || 0;
+    return { player: p, kpr, apr, totalDamage, kda, winPct };
+  });
+
+  const maxDmg = Math.max(0.01, ...enriched.map((e) => Number(e.player.avgDamage) || 0));
+  const maxKda = Math.max(0.01, ...enriched.map((e) => e.kda));
+  const maxKpr = Math.max(0.01, ...enriched.map((e) => e.kpr));
+  const maxApr = Math.max(0.01, ...enriched.map((e) => e.apr));
+  const maxWinPct = Math.max(0.01, ...enriched.map((e) => e.winPct));
+
+  const sumKills = Math.max(0.01, enriched.reduce((s, e) => s + (Number(e.player.kills) || 0), 0));
+  const sumDmg = Math.max(0.01, enriched.reduce((s, e) => s + e.totalDamage, 0));
+  const sumAssists = Math.max(0.01, enriched.reduce((s, e) => s + (Number(e.player.assists) || 0), 0));
+  const sumWins = Math.max(0.01, enriched.reduce((s, e) => s + (Number(e.player.wins) || 0), 0));
+
+  return enriched
+    .map((e) => {
+      const carryScore =
+        0.3 * ((Number(e.player.avgDamage) || 0) / maxDmg) +
+        0.3 * (e.kda / maxKda) +
+        0.2 * (e.kpr / maxKpr) +
+        0.1 * (e.apr / maxApr) +
+        0.1 * (e.winPct / maxWinPct);
+      const contrib =
+        0.35 * ((Number(e.player.kills) || 0) / sumKills) +
+        0.35 * (e.totalDamage / sumDmg) +
+        0.15 * ((Number(e.player.assists) || 0) / sumAssists) +
+        0.15 * ((Number(e.player.wins) || 0) / sumWins);
+
+      return {
+        player: e.player,
+        carryIndex: clamp(Math.round(carryScore * 100), 0, 100),
+        contributionPct: Math.round(contrib * 1000) / 10,
+        kpr: Number(e.kpr.toFixed(2)),
+        apr: Number(e.apr.toFixed(2)),
+        totalDamage: Math.round(e.totalDamage),
+      };
+    })
+    .sort((a, b) => b.carryIndex - a.carryIndex || b.contributionPct - a.contributionPct);
+}
+
+/* ==========================================================================
+ * Premios Semanales (13: 7 competitivos + 6 de carrilla) y Botín Destacado
+ * ========================================================================== */
+
+export function computeSquadAwards(currentPlayers, evolutionRows = []) {
+  const players = Array.isArray(currentPlayers) ? currentPlayers : [];
+  const evos = Array.isArray(evolutionRows) ? evolutionRows : [];
+  const evoByTag = new Map(evos.map((e) => [String(e.gamertag || '').toLowerCase(), e]));
+  const hasDeltas = evos.some(
+    (e) =>
+      e.hasComparison &&
+      (e.deltaRp !== 0 || e.deltaRounds !== 0 || e.deltaKda !== 0 || e.deltaDamage !== 0 || e.deltaWins !== 0)
+  );
+
+  // 1. 👑 MVP (sin exclusión sniper-primero; Δ Partidas >= 1 en periodo o respaldo por mayor OVR)
   let mvpAward = null;
   if (hasDeltas) {
-    const maxRp = Math.max(1, ...evolutionRows.map((e) => Math.max(0, e.deltaRp)));
-    const maxKda = Math.max(0.01, ...evolutionRows.map((e) => Math.max(0, e.deltaKda)));
-    const maxDmg = Math.max(0.1, ...evolutionRows.map((e) => Math.max(0, e.deltaDamage)));
-    const maxWins = Math.max(1, ...evolutionRows.map((e) => Math.max(0, e.deltaWins)));
+    const activeEvos = evos.filter((e) => e.hasComparison && e.deltaRounds >= 1 && e.curr);
+    if (activeEvos.length > 0) {
+      const maxRp = Math.max(1, ...evos.map((e) => Math.max(0, e.deltaRp)));
+      const maxKda = Math.max(0.01, ...evos.map((e) => Math.max(0, e.deltaKda)));
+      const maxDmg = Math.max(0.1, ...evos.map((e) => Math.max(0, e.deltaDamage)));
+      const maxWins = Math.max(1, ...evos.map((e) => Math.max(0, e.deltaWins)));
 
-    const scored = evolutionRows
-      .filter((e) => e.hasComparison && e.deltaRounds >= 0 && isFree(e.gamertag))
-      .map((e) => {
-        const score =
-          (Math.max(0, e.deltaRp) / maxRp) * 0.38 +
-          (Math.max(0, e.deltaKda) / maxKda) * 0.25 +
-          (Math.max(0, e.deltaDamage) / maxDmg) * 0.2 +
-          (Math.max(0, e.deltaWins) / maxWins) * 0.17;
-        return { evo: e, score: Math.round(score * 100) };
-      })
-      .sort((a, b) => b.score - a.score);
+      const best = activeEvos
+        .map((e) => {
+          const score =
+            (Math.max(0, e.deltaRp) / maxRp) * 0.38 +
+            (Math.max(0, e.deltaKda) / maxKda) * 0.25 +
+            (Math.max(0, e.deltaDamage) / maxDmg) * 0.2 +
+            (Math.max(0, e.deltaWins) / maxWins) * 0.17;
+          return { evo: e, score: Math.round(score * 100) };
+        })
+        .sort((a, b) => b.score - a.score || b.evo.deltaRp - a.evo.deltaRp)[0];
 
-    const best = scored[0];
-    if (best && best.score > 0) {
-      mvpAward = {
-        id: 'mvp',
-        eyebrow: 'MVP de la semana',
-        player: best.evo.curr,
-        metricValue: best.score,
-        primaryValue: `${best.score} pts`,
-        primaryLabel: 'Índice semanal de progreso',
-        detail: `${formatSignedInt(best.evo.deltaRp)} RP · ${formatSignedFixed(best.evo.deltaKda, 2)} KDA · ${formatSignedFixed(best.evo.deltaDamage, 1)} Daño`,
-        deltaBadge: best.evo.deltaWins > 0
-          ? `${formatSignedInt(best.evo.deltaWins)} Win semana`
-          : `${formatSignedInt(best.evo.deltaRp)} RP`,
-      };
+      if (best && best.score > 0) {
+        mvpAward = {
+          id: 'mvp',
+          group: 'competitive',
+          emoji: '👑',
+          title: 'MVP',
+          player: best.evo.curr,
+          metricValue: best.score,
+          primaryValue: `${best.score} pts`,
+          primaryLabel: 'Índice semanal de progreso',
+          detail: `${formatSignedInt(best.evo.deltaRp)} RP · ${formatSignedFixed(best.evo.deltaKda, 2)} KDA · ${formatSignedFixed(best.evo.deltaDamage, 1)} Daño`,
+          deltaBadge:
+            best.evo.deltaWins > 0
+              ? `${formatSignedInt(best.evo.deltaWins)} Win`
+              : `${formatSignedInt(best.evo.deltaRp)} RP`,
+        };
+      }
     }
-  } else if (currentPlayers.length > 0) {
-    const leader = currentPlayers
-      .filter((p) => p.rp > 0 && isFree(p.gamertag))
-      .sort((a, b) => b.rp - a.rp || b.kda - a.kda)[0];
-    if (leader) {
+  }
+  if (!mvpAward && players.length > 0) {
+    const rated = players
+      .map((p) => ({ player: p, ovr: computePlayerRating(p).ovr }))
+      .filter((x) => x.ovr > 0)
+      .sort((a, b) => b.ovr - a.ovr || b.player.rp - a.player.rp)[0];
+    if (rated) {
       mvpAward = {
         id: 'mvp',
-        eyebrow: 'MVP del escuadrón',
-        player: leader,
-        metricValue: leader.rp,
-        primaryValue: `${leader.rp.toLocaleString('es-MX')} RP`,
-        primaryLabel: leader.rank,
-        detail: `${leader.kda.toFixed(2)} KDA · ${leader.avgDamage.toFixed(1)} Daño prom.`,
-        deltaBadge: leader.wins > 0 ? `${leader.wins} Wins` : leader.rank,
+        group: 'competitive',
+        emoji: '👑',
+        title: 'MVP',
+        player: rated.player,
+        metricValue: rated.ovr,
+        primaryValue: `${rated.ovr} OVR`,
+        primaryLabel: 'Mejor valoración general',
+        detail: `${rated.player.rank} · ${rated.player.rp.toLocaleString('es-MX')} RP · ${rated.player.kda.toFixed(2)} KDA`,
+        deltaBadge: 'Líder OVR',
       };
     }
   }
-  if (mvpAward) markUsed(mvpAward.player.gamertag);
 
-  // 3. Mejor Win % (entre jugadores no repetidos con wins > 0)
-  const topWinPlayer = currentPlayers
-    .filter((p) => p.rounds > 0 && p.wins > 0 && p.winPct > 0 && isFree(p.gamertag))
-    .sort((a, b) => b.winPct - a.winPct || b.wins - a.wins)[0];
-  const winEvo = topWinPlayer ? evoByTag.get(topWinPlayer.gamertag.toLowerCase()) : null;
-  const winPctAward = topWinPlayer
+  // 2. 🎯 Terminator (Δ Kills > 0 en periodo o respaldo kills de temporada)
+  const deltaKillsLeader = hasDeltas
+    ? evos.filter((e) => e.hasComparison && e.deltaKills > 0).sort((a, b) => b.deltaKills - a.deltaKills)[0]
+    : null;
+  const seasonKillsLeader = players
+    .filter((p) => p.kills > 0)
+    .sort((a, b) => b.kills - a.kills || b.avgDamage - a.avgDamage)[0];
+  const terminatorAward = deltaKillsLeader
     ? {
-        id: 'winpct',
-        eyebrow: 'Mejor Win %',
-        player: topWinPlayer,
-        metricValue: topWinPlayer.winPct,
-        primaryValue: `${topWinPlayer.winPct.toFixed(1)}%`,
-        primaryLabel: `${topWinPlayer.wins} victorias en ${topWinPlayer.rounds} partidas`,
-        detail: `Rango ${topWinPlayer.rank} · ${topWinPlayer.kda.toFixed(2)} KDA`,
+        id: 'terminator',
+        group: 'competitive',
+        emoji: '🎯',
+        title: 'Terminator',
+        player: deltaKillsLeader.curr,
+        metricValue: deltaKillsLeader.deltaKills,
+        primaryValue: `+${deltaKillsLeader.deltaKills}`,
+        primaryLabel: 'Kills en el periodo',
+        detail: `${deltaKillsLeader.curr.kills} kills totales · ${deltaKillsLeader.deltaRounds} partidas`,
+        deltaBadge: 'Cazador activo',
+      }
+    : seasonKillsLeader
+      ? {
+          id: 'terminator',
+          group: 'competitive',
+          emoji: '🎯',
+          title: 'Terminator',
+          player: seasonKillsLeader,
+          metricValue: seasonKillsLeader.kills,
+          primaryValue: `${seasonKillsLeader.kills}`,
+          primaryLabel: 'Kills de temporada',
+          detail: `${seasonKillsLeader.rounds} partidas · ${(seasonKillsLeader.kills / Math.max(1, seasonKillsLeader.rounds)).toFixed(2)} kills/p`,
+          deltaBadge: 'Temporada',
+        }
+      : null;
+
+  // 3. 💥 Destructor (mayor daño promedio)
+  const destructorPlayer = players
+    .filter((p) => p.avgDamage > 0)
+    .sort((a, b) => b.avgDamage - a.avgDamage || b.kills - a.kills)[0];
+  const destEvo = destructorPlayer ? evoByTag.get(destructorPlayer.gamertag.toLowerCase()) : null;
+  const destructorAward = destructorPlayer
+    ? {
+        id: 'destructor',
+        group: 'competitive',
+        emoji: '💥',
+        title: 'Destructor',
+        player: destructorPlayer,
+        metricValue: destructorPlayer.avgDamage,
+        primaryValue: `${destructorPlayer.avgDamage.toFixed(1)}`,
+        primaryLabel: 'Daño promedio por partida',
+        detail: `${destructorPlayer.kills} kills en ${destructorPlayer.rounds} partidas`,
         deltaBadge:
-          winEvo && winEvo.hasComparison && winEvo.deltaWins > 0
-            ? `${formatSignedInt(winEvo.deltaWins)} wins semana`
-            : 'Chicken Dinner',
+          destEvo && destEvo.hasComparison && destEvo.deltaDamage !== 0
+            ? `${formatSignedFixed(destEvo.deltaDamage, 1)} dmg`
+            : `${destructorPlayer.kda.toFixed(2)} KDA`,
       }
     : null;
-  if (winPctAward) markUsed(winPctAward.player.gamertag);
 
-  // 4. Mejor apoyo (más assists, entre jugadores no repetidos)
-  const topSupport = currentPlayers
-    .filter((p) => p.assists > 0 && isFree(p.gamertag))
+  // 4. 🩹 Médico de guerra (Δ Assists > 0 o respaldo assists temporada)
+  const deltaAssistsLeader = hasDeltas
+    ? evos.filter((e) => e.hasComparison && e.deltaAssists > 0).sort((a, b) => b.deltaAssists - a.deltaAssists)[0]
+    : null;
+  const seasonAssistsLeader = players
+    .filter((p) => p.assists > 0)
     .sort((a, b) => b.assists - a.assists || b.wins - a.wins)[0];
-  const supportEvo = topSupport ? evoByTag.get(topSupport.gamertag.toLowerCase()) : null;
-  const supportAward = topSupport
+  const medicoAward = deltaAssistsLeader
     ? {
-        id: 'support',
-        eyebrow: 'Mejor apoyo',
-        player: topSupport,
-        metricValue: topSupport.assists,
-        primaryValue: `${topSupport.assists}`,
-        primaryLabel: 'Asistencias totales de temporada',
-        detail: `${topSupport.kills} kills · ${topSupport.wins} wins · ${topSupport.rank}`,
-        deltaBadge:
-          supportEvo && supportEvo.hasComparison && supportEvo.deltaAssists > 0
-            ? `${formatSignedInt(supportEvo.deltaAssists)} assists semana`
-            : 'Trabajo en equipo',
+        id: 'medico',
+        group: 'competitive',
+        emoji: '🩹',
+        title: 'Médico de guerra',
+        player: deltaAssistsLeader.curr,
+        metricValue: deltaAssistsLeader.deltaAssists,
+        primaryValue: `+${deltaAssistsLeader.deltaAssists}`,
+        primaryLabel: 'Asistencias en el periodo',
+        detail: `${deltaAssistsLeader.curr.assists} assists totales · ${deltaAssistsLeader.curr.rank}`,
+        deltaBadge: 'Soporte real',
+      }
+    : seasonAssistsLeader
+      ? {
+          id: 'medico',
+          group: 'competitive',
+          emoji: '🩹',
+          title: 'Médico de guerra',
+          player: seasonAssistsLeader,
+          metricValue: seasonAssistsLeader.assists,
+          primaryValue: `${seasonAssistsLeader.assists}`,
+          primaryLabel: 'Asistencias de temporada',
+          detail: `${seasonAssistsLeader.rounds} partidas · ${seasonAssistsLeader.wins} wins`,
+          deltaBadge: 'Temporada',
+        }
+      : null;
+
+  // 5. 🐔 Rey del pollo (Δ Wins > 0 o respaldo wins de temporada)
+  const deltaWinsLeader = hasDeltas
+    ? evos
+        .filter((e) => e.hasComparison && e.deltaWins > 0)
+        .sort((a, b) => b.deltaWins - a.deltaWins || b.deltaRp - a.deltaRp)[0]
+    : null;
+  const seasonWinsLeader = players
+    .filter((p) => p.wins > 0)
+    .sort((a, b) => b.wins - a.wins || b.winPct - a.winPct)[0];
+  const reyPolloAward = deltaWinsLeader
+    ? {
+        id: 'rey_pollo',
+        group: 'competitive',
+        emoji: '🐔',
+        title: 'Rey del pollo',
+        player: deltaWinsLeader.curr,
+        metricValue: deltaWinsLeader.deltaWins,
+        primaryValue: `+${deltaWinsLeader.deltaWins}`,
+        primaryLabel: deltaWinsLeader.deltaWins === 1 ? 'Victoria en el periodo' : 'Victorias en el periodo',
+        detail: `${deltaWinsLeader.curr.wins} wins totales · ${deltaWinsLeader.curr.winPct.toFixed(1)}% Win Rate`,
+        deltaBadge: 'Chicken Dinner',
+      }
+    : seasonWinsLeader
+      ? {
+          id: 'rey_pollo',
+          group: 'competitive',
+          emoji: '🐔',
+          title: 'Rey del pollo',
+          player: seasonWinsLeader,
+          metricValue: seasonWinsLeader.wins,
+          primaryValue: `${seasonWinsLeader.wins}`,
+          primaryLabel: 'Wins individuales totales',
+          detail: `${seasonWinsLeader.winPct.toFixed(1)}% en ${seasonWinsLeader.rounds} partidas`,
+          deltaBadge: 'Temporada',
+        }
+      : null;
+
+  // 6. 🚀 Revelación (mayor crecimiento Δ RP > 0)
+  const revelacionEvo = hasDeltas
+    ? evos.filter((e) => e.hasComparison && e.deltaRp > 0).sort((a, b) => b.deltaRp - a.deltaRp)[0]
+    : null;
+  const revelacionAward = revelacionEvo
+    ? {
+        id: 'revelacion',
+        group: 'competitive',
+        emoji: '🚀',
+        title: 'Revelación',
+        player: revelacionEvo.curr,
+        metricValue: revelacionEvo.deltaRp,
+        primaryValue: `+${revelacionEvo.deltaRp}`,
+        primaryLabel: 'RP ganados en el periodo',
+        detail: revelacionEvo.rankChanged
+          ? `${revelacionEvo.prevRank} → ${revelacionEvo.currRank}`
+          : `${revelacionEvo.currRank} · ${revelacionEvo.deltaRounds} partidas`,
+        deltaBadge: revelacionEvo.rankChanged ? 'Ascenso' : 'En subida',
       }
     : null;
-  if (supportAward) markUsed(supportAward.player.gamertag);
 
-  // 5. Manco de la semana (humor amistoso sin ofender, entre jugadores no repetidos)
-  const mancoCandidate = currentPlayers
-    .filter((p) => p.rounds > 0 && p.deaths > 0 && isFree(p.gamertag))
-    .sort((a, b) => a.kda - b.kda || a.avgDamage - b.avgDamage)[0];
-  const mancoAward = mancoCandidate
+  // 7. 🛡️ Inmortal (menor Deaths/partida con rounds >= 5; desempate mayor Win %)
+  const inmortalPlayer = players
+    .filter((p) => p.rounds >= 5)
+    .sort((a, b) => a.deaths / a.rounds - b.deaths / b.rounds || b.winPct - a.winPct)[0];
+  const inmortalAward = inmortalPlayer
     ? {
-        id: 'manco',
-        eyebrow: 'Manco de la semana',
-        player: mancoCandidate,
-        metricValue: mancoCandidate.deaths,
-        primaryValue: `${mancoCandidate.kda.toFixed(2)}`,
+        id: 'inmortal',
+        group: 'competitive',
+        emoji: '🛡️',
+        title: 'Inmortal',
+        player: inmortalPlayer,
+        metricValue: Number((inmortalPlayer.deaths / inmortalPlayer.rounds).toFixed(2)),
+        primaryValue: `${(inmortalPlayer.deaths / inmortalPlayer.rounds).toFixed(2)}`,
+        primaryLabel: 'Muertes por partida',
+        detail: `${inmortalPlayer.deaths} deaths en ${inmortalPlayer.rounds} partidas · ${inmortalPlayer.winPct.toFixed(1)}% Win`,
+        deltaBadge: 'Difícil de bajar',
+      }
+    : null;
+
+  // ---- 6 Premios de Carrilla ----
+
+  // 8. 🥔 Manco de oro (menor KDA con rounds > 0 && deaths > 0)
+  const mancoPlayer = players
+    .filter((p) => p.rounds > 0 && p.deaths > 0)
+    .sort((a, b) => a.kda - b.kda || a.avgDamage - b.avgDamage)[0];
+  const mancoAward = mancoPlayer
+    ? {
+        id: 'manco_oro',
+        group: 'roast',
+        emoji: '🥔',
+        title: 'Manco de oro',
+        player: mancoPlayer,
+        metricValue: Math.max(0.01, mancoPlayer.deaths),
+        primaryValue: `${mancoPlayer.kda.toFixed(2)}`,
         primaryLabel: 'KDA · Escudo humano oficial',
-        detail: `${mancoCandidate.deaths} deaths en ${mancoCandidate.rounds} partidas — alguien tiene que atraer el plomo 😄`,
+        detail: `${mancoPlayer.deaths} deaths en ${mancoPlayer.rounds} partidas — alguien tiene que atraer el plomo 😄`,
         deltaBadge: 'Con cariño, bro',
       }
     : null;
-  if (mancoAward) markUsed(mancoAward.player.gamertag);
 
-  return [mvpAward, sniperAward, winPctAward, supportAward, mancoAward].filter(
-    (card) => card && Number(card.metricValue) > 0
-  );
+  // 9. 📦 Caja de loot (más muertes por partida)
+  const cajaPlayer = players
+    .filter((p) => p.rounds > 0 && p.deaths > 0)
+    .sort((a, b) => b.deaths / b.rounds - a.deaths / a.rounds || b.deaths - a.deaths)[0];
+  const cajaAward = cajaPlayer
+    ? {
+        id: 'caja_loot',
+        group: 'roast',
+        emoji: '📦',
+        title: 'Caja de loot',
+        player: cajaPlayer,
+        metricValue: Number((cajaPlayer.deaths / cajaPlayer.rounds).toFixed(2)),
+        primaryValue: `${(cajaPlayer.deaths / cajaPlayer.rounds).toFixed(2)}`,
+        primaryLabel: 'Muertes por partida',
+        detail: `${cajaPlayer.deaths} veces mandado al lobby en ${cajaPlayer.rounds} partidas`,
+        deltaBadge: 'Donador oficial',
+      }
+    : null;
+
+  // 10. 🧳 Turista de Erangel (menor daño promedio)
+  const turistaPlayer = players
+    .filter((p) => p.rounds > 0)
+    .sort((a, b) => a.avgDamage - b.avgDamage || a.kills - b.kills)[0];
+  const turistaAward = turistaPlayer
+    ? {
+        id: 'turista',
+        group: 'roast',
+        emoji: '🧳',
+        title: 'Turista de Erangel',
+        player: turistaPlayer,
+        metricValue: Math.max(0.01, turistaPlayer.avgDamage),
+        primaryValue: `${turistaPlayer.avgDamage.toFixed(1)}`,
+        primaryLabel: 'Daño promedio por partida',
+        detail: `${turistaPlayer.kills} kills en ${turistaPlayer.rounds} partidas — admirando el paisaje`,
+        deltaBadge: 'Paseo táctico',
+      }
+    : null;
+
+  // 11. 🎒 Mochila del equipo (wins > 0 && rounds >= 5, mayor winPct / max(1, avgDmg/100 + kpr))
+  const mochilaCandidate = players
+    .filter((p) => p.wins > 0 && p.rounds >= 5)
+    .map((p) => {
+      const kpr = p.kills / p.rounds;
+      const denom = Math.max(1, p.avgDamage / 100 + kpr);
+      const index = p.winPct / denom;
+      return { player: p, index: Number(index.toFixed(2)) };
+    })
+    .sort((a, b) => b.index - a.index)[0];
+  const mochilaAward = mochilaCandidate
+    ? {
+        id: 'mochila',
+        group: 'roast',
+        emoji: '🎒',
+        title: 'Mochila del equipo',
+        player: mochilaCandidate.player,
+        metricValue: mochilaCandidate.index,
+        primaryValue: `${mochilaCandidate.player.winPct.toFixed(1)}%`,
+        primaryLabel: 'Win Rate con menor daño/kills',
+        detail: `${mochilaCandidate.player.wins} wins con ${mochilaCandidate.player.avgDamage.toFixed(1)} dmg prom.`,
+        deltaBadge: 'Se subió al carro',
+      }
+    : null;
+
+  // 12. 📉 Inversionista (mayor pérdida de RP; se omite si nadie perdió RP)
+  const inversionistaEvo = hasDeltas
+    ? evos.filter((e) => e.hasComparison && e.deltaRp < 0).sort((a, b) => a.deltaRp - b.deltaRp)[0]
+    : null;
+  const inversionistaAward = inversionistaEvo
+    ? {
+        id: 'inversionista',
+        group: 'roast',
+        emoji: '📉',
+        title: 'Inversionista',
+        player: inversionistaEvo.curr,
+        metricValue: Math.abs(inversionistaEvo.deltaRp),
+        primaryValue: `${inversionistaEvo.deltaRp}`,
+        primaryLabel: 'RP perdidos en el periodo',
+        detail: `Comprando alto y vendiendo bajo en ${inversionistaEvo.currRank}`,
+        deltaBadge: 'Pérdida neta',
+      }
+    : null;
+
+  // 13. 👻 Desaparecido (menos partidas nuevas en periodo o menos partidas de temporada)
+  const desEvo =
+    evos.length > 0 && evos.some((e) => e.hasComparison)
+      ? evos
+          .filter((e) => e.hasComparison)
+          .sort((a, b) => a.deltaRounds - b.deltaRounds || a.curr.rounds - b.curr.rounds)[0]
+      : null;
+  const desPlayer = !desEvo
+    ? players.slice().sort((a, b) => a.rounds - b.rounds)[0]
+    : null;
+  const desaparecidoAward = desEvo
+    ? {
+        id: 'desaparecido',
+        group: 'roast',
+        emoji: '👻',
+        title: 'Desaparecido',
+        player: desEvo.curr,
+        metricValue: Math.max(0.01, desEvo.curr.rounds),
+        primaryValue: `${desEvo.deltaRounds}`,
+        primaryLabel: 'Partidas nuevas en el periodo',
+        detail:
+          desEvo.deltaRounds === 0
+            ? `Cero actividad registrada desde ${formatShortDate(desEvo.fromDate)}`
+            : `${desEvo.curr.rounds} partidas en temporada`,
+        deltaBadge: desEvo.deltaRounds === 0 ? 'Sin señales' : 'Poco juego',
+      }
+    : desPlayer
+      ? {
+          id: 'desaparecido',
+          group: 'roast',
+          emoji: '👻',
+          title: 'Desaparecido',
+          player: desPlayer,
+          metricValue: Math.max(0.01, desPlayer.rounds),
+          primaryValue: `${desPlayer.rounds}`,
+          primaryLabel: 'Partidas en temporada',
+          detail: 'Se busca para completar el escuadrón',
+          deltaBadge: 'Poca presencia',
+        }
+      : null;
+
+  const competitive = [
+    mvpAward,
+    terminatorAward,
+    destructorAward,
+    medicoAward,
+    reyPolloAward,
+    revelacionAward,
+    inmortalAward,
+  ].filter(Boolean);
+
+  const roast = [
+    mancoAward,
+    cajaAward,
+    turistaAward,
+    mochilaAward,
+    inversionistaAward,
+    desaparecidoAward,
+  ].filter(Boolean);
+
+  const all = [...competitive, ...roast];
+  const featuredIds = ['mvp', 'destructor', 'rey_pollo', 'medico', 'manco_oro'];
+  const featured = featuredIds
+    .map((id) => all.find((a) => a.id === id))
+    .filter(Boolean);
+
+  return {
+    all,
+    competitive,
+    roast,
+    featured,
+    mvpGamertag: mvpAward ? mvpAward.player.gamertag : null,
+  };
 }
 
 /**
- * Alias de compatibilidad: reutiliza la misma lógica sin jugadores repetidos.
+ * Alias de compatibilidad hacia v1.
  */
+export function computeAirdropAwards(currentPlayers, evolutionRows) {
+  return computeSquadAwards(currentPlayers, evolutionRows).featured;
+}
+
 export function computeWeeklyHighlights(currentPlayers, evolutionRows) {
   return computeAirdropAwards(currentPlayers, evolutionRows);
+}
+
+/* ==========================================================================
+ * Expediente individual del jugador (#jugador/<gamertag>)
+ * ========================================================================== */
+
+export function computePlayerProfileAnalytics(gamertag, data, awardsObj = null) {
+  const cleanKey = String(gamertag || '').trim().toLowerCase();
+  if (!cleanKey || !data || !Array.isArray(data.resumenActual)) return null;
+
+  const player = data.resumenActual.find((p) => p.gamertag.toLowerCase() === cleanKey);
+  if (!player) return null;
+
+  const rating = computePlayerRating(player);
+  const snapshots = Array.isArray(data.snapshots) ? data.snapshots : [];
+  const history = (Array.isArray(data.historialSemanal) ? data.historialSemanal : [])
+    .filter((h) => h.gamertag.toLowerCase() === cleanKey)
+    .sort((a, b) => a.date.localeCompare(b.date));
+
+  const teamAvg = computeTeamAverages(data.resumenActual);
+
+  // Serie personal + serie promedio del equipo en cada fecha
+  const historySeries = snapshots
+    .map((date) => {
+      const row = history.find((h) => h.date === date);
+      return row ? { date, rp: row.rp, kda: row.kda, avgDamage: row.avgDamage, wins: row.wins, rank: row.rank } : null;
+    })
+    .filter(Boolean);
+
+  const teamAvgSeries = snapshots
+    .map((date) => {
+      const rowsAtDate = (data.historialSemanal || []).filter((h) => h.date === date);
+      if (rowsAtDate.length === 0) return null;
+      const avg = computeTeamAverages(rowsAtDate);
+      const avgWins = rowsAtDate.reduce((s, r) => s + (Number(r.wins) || 0), 0) / rowsAtDate.length;
+      return {
+        date,
+        rp: avg.rp,
+        kda: avg.kda,
+        avgDamage: avg.avgDamage,
+        wins: Number(avgWins.toFixed(1)),
+      };
+    })
+    .filter(Boolean);
+
+  // Mejor corte consecutivo (mayor Δ RP, desempate Δ Wins y Δ KDA)
+  let bestCut = null;
+  let maxRpJump = null;
+  for (let i = 1; i < history.length; i++) {
+    const prev = history[i - 1];
+    const curr = history[i];
+    const deltaRp = curr.rp - prev.rp;
+    const deltaWins = curr.wins - prev.wins;
+    const deltaKda = Number((curr.kda - prev.kda).toFixed(2));
+    const deltaDmg = Number((curr.avgDamage - prev.avgDamage).toFixed(1));
+    const deltaRounds = curr.rounds - prev.rounds;
+    const cut = { fromDate: prev.date, toDate: curr.date, deltaRp, deltaWins, deltaKda, deltaDmg, deltaRounds };
+    if (
+      !bestCut ||
+      cut.deltaRp > bestCut.deltaRp ||
+      (cut.deltaRp === bestCut.deltaRp && cut.deltaWins > bestCut.deltaWins) ||
+      (cut.deltaRp === bestCut.deltaRp && cut.deltaWins === bestCut.deltaWins && cut.deltaKda > bestCut.deltaKda)
+    ) {
+      bestCut = cut;
+    }
+    if (maxRpJump === null || deltaRp > maxRpJump) {
+      maxRpJump = deltaRp;
+    }
+  }
+
+  const latestDeltaRp =
+    history.length >= 2 ? history[history.length - 1].rp - history[history.length - 2].rp : 0;
+  const projection = computeRankProjection(player.rp, latestDeltaRp);
+
+  // Posición actual en el clan (#1–#7)
+  const rankOf = (key) => {
+    const sorted = data.resumenActual
+      .slice()
+      .sort((a, b) => (Number(b[key]) || 0) - (Number(a[key]) || 0) || b.rp - a.rp);
+    return sorted.findIndex((p) => p.gamertag.toLowerCase() === cleanKey) + 1;
+  };
+  const clanRanks = {
+    rp: rankOf('rp'),
+    kda: rankOf('kda'),
+    avgDamage: rankOf('avgDamage'),
+    wins: rankOf('wins'),
+  };
+
+  // Récords personales históricos
+  const peakPool = [...history, player];
+  const records = {
+    peakRp: Math.max(...peakPool.map((r) => Number(r.rp) || 0)),
+    peakKda: Number(Math.max(...peakPool.map((r) => Number(r.kda) || 0)).toFixed(2)),
+    peakAvgDamage: Number(Math.max(...peakPool.map((r) => Number(r.avgDamage) || 0)).toFixed(1)),
+    maxRpJump: maxRpJump !== null && maxRpJump > 0 ? maxRpJump : 0,
+  };
+
+  // Línea de tiempo de rangos (regla cronológica ya aplicada en normalizePayload)
+  const rankTimeline = history.map((row, idx) => {
+    const prev = idx > 0 ? history[idx - 1] : null;
+    const rankChanged = Boolean(prev && prev.rank !== row.rank);
+    return {
+      date: row.date,
+      rank: row.rank,
+      rankTier: row.rankTier,
+      rp: row.rp,
+      rounds: row.rounds,
+      rankChanged,
+      prevRank: prev ? prev.rank : null,
+    };
+  });
+
+  // Comparativa vs promedio del equipo
+  const kpr = player.rounds > 0 ? player.kills / player.rounds : 0;
+  const apr = player.rounds > 0 ? player.assists / player.rounds : 0;
+  const buildVs = (key, label, pVal, tVal, fmt) => {
+    const diffPct = tVal > 0 ? Math.round(((pVal - tVal) / tVal) * 100) : 0;
+    return { key, label, playerVal: pVal, teamAvg: tVal, diffPct, fmt };
+  };
+  const vsTeamAvg = [
+    buildVs('rp', 'RP', player.rp, teamAvg.rp, (v) => Math.round(v).toLocaleString('es-MX')),
+    buildVs('kda', 'KDA', player.kda, teamAvg.kda, (v) => Number(v).toFixed(2)),
+    buildVs('avgDamage', 'Daño prom.', player.avgDamage, teamAvg.avgDamage, (v) => Number(v).toFixed(1)),
+    buildVs('winPct', 'Win %', player.winPct, teamAvg.winPct, (v) => `${Number(v).toFixed(1)}%`),
+    buildVs('kpr', 'Kills / p.', Number(kpr.toFixed(2)), teamAvg.kpr, (v) => Number(v).toFixed(2)),
+    buildVs('apr', 'Assists / p.', Number(apr.toFixed(2)), teamAvg.apr, (v) => Number(v).toFixed(2)),
+  ];
+
+  const allAwards = Array.isArray(awardsObj?.all) ? awardsObj.all : Array.isArray(awardsObj) ? awardsObj : [];
+  const medals = allAwards.filter((a) => a && a.player && a.player.gamertag.toLowerCase() === cleanKey);
+
+  return {
+    player,
+    rating,
+    projection,
+    clanRanks,
+    historySeries,
+    teamAvgSeries,
+    bestCut,
+    records,
+    rankTimeline,
+    vsTeamAvg,
+    medals,
+  };
+}
+
+/* ==========================================================================
+ * Duelo 1 vs 1: Superioridad ponderada + veredicto oficial
+ * ========================================================================== */
+
+const DUEL_WEIGHTS = [
+  { key: 'rp', label: 'RP', weight: 0.18, fmt: (v) => Math.round(v).toLocaleString('es-MX') },
+  { key: 'kda', label: 'KDA', weight: 0.2, fmt: (v) => Number(v).toFixed(2) },
+  { key: 'avgDamage', label: 'Daño prom.', weight: 0.2, fmt: (v) => Number(v).toFixed(1) },
+  { key: 'wins', label: 'Wins', weight: 0.12, fmt: (v) => String(Math.round(v)) },
+  { key: 'winPct', label: 'Win %', weight: 0.1, fmt: (v) => `${Number(v).toFixed(1)}%` },
+  { key: 'kills', label: 'Kills', weight: 0.1, fmt: (v) => String(Math.round(v)) },
+  { key: 'assists', label: 'Assists', weight: 0.1, fmt: (v) => String(Math.round(v)) },
+];
+
+export function computeDuelAnalysis(playerA, playerB) {
+  const a = playerA || {};
+  const b = playerB || {};
+  const ratingA = computePlayerRating(a);
+  const ratingB = computePlayerRating(b);
+
+  let scoreA = 0;
+  let scoreB = 0;
+  let weightedA = 0;
+
+  const stats = DUEL_WEIGHTS.map((m) => {
+    const va = Number(a[m.key]) || 0;
+    const vb = Number(b[m.key]) || 0;
+    if (va > vb) scoreA++;
+    else if (vb > va) scoreB++;
+
+    const share = va + vb <= 0 ? 0.5 : va / (va + vb);
+    weightedA += m.weight * share;
+    return { key: m.key, label: m.label, va, vb, fmt: m.fmt };
+  });
+
+  const pctA = clamp(Math.round(weightedA * 100), 0, 100);
+  const pctB = 100 - pctA;
+
+  let winner = 'tie';
+  if (pctA > pctB) winner = 'a';
+  else if (pctB > pctA) winner = 'b';
+  else if (scoreA > scoreB) winner = 'a';
+  else if (scoreB > scoreA) winner = 'b';
+
+  return {
+    playerA: a,
+    playerB: b,
+    ratingA,
+    ratingB,
+    stats,
+    scoreA,
+    scoreB,
+    pctA,
+    pctB,
+    winner,
+    marginPct: Math.abs(pctA - pctB),
+  };
 }
 
 /**
