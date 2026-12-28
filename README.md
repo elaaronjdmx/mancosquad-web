@@ -90,3 +90,11 @@ Luego visita `http://localhost:4173`.
 - **Respaldo KDA:** si una celda de la hoja llega como `0` o `0,00`, tanto el Apps Script (`computeKda_`) como el frontend (`computeKda`) calculan automáticamente `(Kills + Assists) / Deaths`.
 - **Rangos oficiales:** la web muestra siempre la división exacta devuelta por la API oficial de PUBG / Google Sheets (por ejemplo, `Bronze 4` para `Carlosgtzmx` con `1,034 RP`).
 - **Sin dependencias de runtime:** HTML5, CSS moderno y JavaScript nativo con gráficas SVG propias.
+
+## MANCOSQUAD 3.1
+
+- Abre `#fama` para ver récords, medallas, XP y apodos. El expediente individual incluye el desglose del OVR.
+- Un duelo compartido usa `#duelo/etiquetaA/etiquetaB` y siempre muestra los datos actuales. La lista de duelos recientes pertenece a cada dispositivo.
+- `js/ledger.js` calcula la progresión desde el resumen de temporada y los cortes de la hoja. Conservar esos cortes permite reconstruir el archivo. Si la hoja se reinicia o pierde registros, también cambian los récords y medallas. No se almacenan premios en el navegador.
+- La vista móvil de 7 días usa el corte más antiguo dentro de la ventana y muestra la duración efectiva. Las rondas de medallas son independientes del filtro y cierran al primer corte separado por al menos 7 días del inicio.
+- Pruebas locales con `node --test tests/*.test.mjs`.

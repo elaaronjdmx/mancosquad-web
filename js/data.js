@@ -298,14 +298,14 @@ export function resolvePeriodPreset(snapshots, preset = '7d') {
     return { preset, fromDate: sorted[0], toDate };
   }
 
-  // '7d': corte más reciente <= (toDate - 7 días); si ninguno cumple, usa sorted[0]
+  // Use the earliest recorded cut inside the requested window.
   const toMs = parseUtcDateMs(toDate);
   const targetMs = toMs - 7 * 24 * 60 * 60 * 1000;
-  let candidate = sorted[0];
+  let candidate = toDate;
   if (Number.isFinite(targetMs)) {
-    for (let i = sorted.length - 2; i >= 0; i--) {
+    for (let i = 0; i < sorted.length - 1; i++) {
       const ms = parseUtcDateMs(sorted[i]);
-      if (Number.isFinite(ms) && ms <= targetMs) {
+      if (Number.isFinite(ms) && ms >= targetMs) {
         candidate = sorted[i];
         break;
       }
@@ -857,7 +857,7 @@ export function computeSquadAwards(currentPlayers, evolutionRows = []) {
           player: best.evo.curr,
           metricValue: best.score,
           primaryValue: `${best.score} pts`,
-          primaryLabel: 'Índice semanal de progreso',
+          primaryLabel: 'Índice de progreso del periodo',
           detail: `${formatSignedInt(best.evo.deltaRp)} RP · ${formatSignedFixed(best.evo.deltaKda, 2)} KDA · ${formatSignedFixed(best.evo.deltaDamage, 1)} Daño`,
           deltaBadge:
             best.evo.deltaWins > 0
@@ -877,7 +877,7 @@ export function computeSquadAwards(currentPlayers, evolutionRows = []) {
         id: 'mvp',
         group: 'competitive',
         emoji: '👑',
-        title: 'MVP',
+        title: 'Líder OVR',
         player: rated.player,
         metricValue: rated.ovr,
         primaryValue: `${rated.ovr} OVR`,
@@ -1232,7 +1232,7 @@ export function computeSquadAwards(currentPlayers, evolutionRows = []) {
     competitive,
     roast,
     featured,
-    mvpGamertag: mvpAward ? mvpAward.player.gamertag : null,
+    mvpGamertag: mvpAward?.primaryValue.includes('pts') ? mvpAward.player.gamertag : null,
   };
 }
 

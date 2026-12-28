@@ -1,3 +1,5 @@
+import {buildLedger} from './ledger.js';
+import {renderFame,renderCareer,periodSummary} from './fame.js';
 /**
  * Orquestador principal de MANCOSQUAD 2.0 (Fase 1).
  * Arranque cache-first / skeletons (cero flash demo), enrutador #hash, analítica v2 e interacciones.
@@ -223,6 +225,11 @@ function getDuelObjects() {
   const b = players.find((p) => p.gamertag.toLowerCase() === state.duelB.toLowerCase()) || players[1];
   const analysis = computeDuelAnalysis(a, b);
   const commentary = generateDuelCommentary(analysis, state.data?.lastUpdated?.slice(0, 10) || '');
+  if(commentary && analysis.winner!=='tie'){
+    const winner=analysis.winner==='a'?a:b;
+    const loser=winner===a?b:a;
+    commentary.body+=' '+winner.nickname+' se lleva el título de menos manco del duelo. '+loser.nickname+' exige revancha con el control conectado.';
+  }
   return { analysis, commentary };
 }
 
@@ -258,6 +265,9 @@ function syncActiveView() {
   atmosphere?.syncPlayState?.();
 }
 
+function duelHash(){
+  return '#duelo/'+encodeURIComponent(state.duelA)+'/'+encodeURIComponent(state.duelB);
+}
 function renderDossierIfActive() {
   if (state.route.view !== 'jugador' || !state.data) return;
   const profile = computePlayerProfileAnalytics(state.route.gamertag, state.data, state.lastAwards);
@@ -272,6 +282,7 @@ function renderDossierIfActive() {
     metricKey: state.profileMetric,
     isMvp,
   });
+  renderCareer(state.book, profile.player.gamertag, state.lastEvolution.find(e=>e.gamertag.toLowerCase()===profile.player.gamertag.toLowerCase()));
 }
 
 function renderZoomChartIfOpen() {
@@ -317,6 +328,7 @@ function bindLegendToggles(container) {
 function renderDuelPart({ recordHistory = false, celebrate = false } = {}) {
   if (!state.data) return;
   syncDuelDefaults(state.data.resumenActual);
+  if(state.route.view==='duelo' && location.hash!==duelHash()) history.replaceState(null,'',duelHash());
   renderDuelControls(state.data.resumenActual, state.duelA, state.duelB);
   const { analysis, commentary } = getDuelObjects();
   if (!analysis) return;
@@ -330,6 +342,22 @@ function renderDuelPart({ recordHistory = false, celebrate = false } = {}) {
   }
 }
 
+function renderEditionCards(...args){
+  renderUltimateCards(...args);
+  document.querySelectorAll('[data-card-gamertag]').forEach(card=>{
+    const m=state.book?.members.get(card.dataset.cardGamertag.toLowerCase());
+    if(!m)return;
+    const edition=card.classList.contains('is-mvp')?['gold','Oro']:
+      m.aliases.some(a=>a.title==='Campero maestro')?['camo','Camuflaje']:
+      m.medals.some(a=>a.id==='mvp')?['legacy','Prestigio']:
+      m.records.length?['ice','Récord']:
+      m.aliases.some(a=>a.title==='Manco de honor')?['kraft','Cartón de lujo']:
+      m.level>=5?['steel','Veterano']:['base','Recluta'];
+    card.dataset.edition=edition[0];
+    card.querySelector('.edition-label').textContent=edition[1]+' · Nv. '+m.level;
+  });
+}
+
 function renderAll({ animateInicio = false } = {}) {
   if (!state.data) return;
   const { data } = state;
@@ -340,6 +368,11 @@ function renderAll({ animateInicio = false } = {}) {
     state.toDate,
     data.resumenActual
   );
+  if(state.bookData!==data){
+    state.book=buildLedger(data);
+    state.bookData=data;
+    renderFame(state.book);
+  }
   state.lastAwards = computeSquadAwards(data.resumenActual, state.lastEvolution);
   state.lastNews = generateClanNews({
     data,
@@ -349,6 +382,11 @@ function renderAll({ animateInicio = false } = {}) {
     toDate: state.toDate,
   });
 
+  const roast=[...state.book.members.values()].flatMap(m=>m.aliases.map(a=>({a,p:m.p})));
+  if(roast.length){
+    const line=roast.map(({a,p})=>p.nickname+' · '+a.title).join(' / ');
+    state.lastNews.whatsappText+='\n\n🥔 *Carrilla de temporada*\n'+line;
+  }
   renderHeroMeta(data, {
     mvpGamertag: state.lastAwards.mvpGamertag,
     statusMode: state.statusMode,
@@ -364,7 +402,7 @@ function renderAll({ animateInicio = false } = {}) {
 
   renderClanNews(state.lastNews);
   renderRankings(data.resumenActual, state.podiumMetric);
-  renderUltimateCards(data.resumenActual, state.lastEvolution, {
+  renderEditionCards(data.resumenActual, state.lastEvolution, {
     sortKey: state.cardSort,
     tierFilter: state.cardTier,
     mvpGamertag: state.lastAwards.mvpGamertag,
@@ -386,6 +424,7 @@ function renderAll({ animateInicio = false } = {}) {
     airdropOpened: state.airdropOpened,
     filter: state.awardFilter,
   });
+  periodSummary(state);
   renderDossierIfActive();
 
   if (animateInicio && state.route.view === 'inicio' && !state.hasCountedUpInicio) {
@@ -794,7 +833,7 @@ function setupEvents() {
   document.getElementById('card-sort-select')?.addEventListener('change', (e) => {
     state.cardSort = e.target.value || 'ovr';
     if (state.data) {
-      renderUltimateCards(state.data.resumenActual, state.lastEvolution, {
+      renderEditionCards(state.data.resumenActual, state.lastEvolution, {
         sortKey: state.cardSort,
         tierFilter: state.cardTier,
         mvpGamertag: state.lastAwards?.mvpGamertag,
@@ -802,6 +841,12 @@ function setupEvents() {
     }
   });
 
+  document.getElementById('copy-duel').onclick=async()=>{
+    if(!state.data)return showToast('Espera el corte del clan.');
+    const url=new URL(duelHash(),location.href).href;
+    try{await navigator.clipboard.writeText(url);showToast('Enlace del duelo copiado.','success');}
+    catch{window.prompt('Copia este enlace del duelo',url);}
+  };
   // Duelo 1v1
   document.getElementById('duel-player-a')?.addEventListener('change', (e) => {
     state.duelA = e.target.value;
@@ -809,6 +854,7 @@ function setupEvents() {
     renderDuelPart({ recordHistory: true, celebrate: true });
   });
   document.getElementById('duel-player-b')?.addEventListener('change', (e) => {
+    if(e.target.value===state.duelA)state.duelA=state.duelB;
     state.duelB = e.target.value;
     playTap();
     renderDuelPart({ recordHistory: true, celebrate: true });
@@ -1000,7 +1046,7 @@ function setupEvents() {
         b.setAttribute('aria-pressed', String(active));
       });
       playTap();
-      renderUltimateCards(state.data.resumenActual, state.lastEvolution, {
+      renderEditionCards(state.data.resumenActual, state.lastEvolution, {
         sortKey: state.cardSort,
         tierFilter: state.cardTier,
         mvpGamertag: state.lastAwards?.mvpGamertag,
@@ -1082,6 +1128,10 @@ async function init() {
     getRoster: () => state.data?.resumenActual || ROSTER,
     onRoute: (route) => {
       state.route = route;
+      if(route.view==='duelo'){
+        if(route.a && route.b){state.duelA=route.a;state.duelB=route.b;}
+        if(state.data)renderDuelPart();
+      }
       if (route.view === 'stats' && route.subTab) {
         state.statsSubTab = route.subTab;
       }

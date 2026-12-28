@@ -175,9 +175,10 @@ test('squad_awards_13_real_and_mvp_without_sniper_exclusion', () => {
   assert.equal(inv.player.gamertag, evoWithLoss[3].gamertag);
 });
 
-test('squad_awards_single_cut_falls_back_to_ovr_mvp', () => {
+test('squad_awards_single_cut_distinguishes_ovr_leader', () => {
   const awards = computeSquadAwards(baseData.resumenActual, []);
-  assert.equal(awards.mvpGamertag, 'aaronjdmx');
+  assert.equal(awards.mvpGamertag, null);
+  assert.equal(awards.all.find(a=>a.id==='mvp').title,'Líder OVR');
   assert.equal(awards.all.some((a) => a.id === 'revelacion'), false);
   assert.equal(awards.all.some((a) => a.id === 'inversionista'), false);
   assert.ok(awards.featured.length >= 4);

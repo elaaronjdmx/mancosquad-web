@@ -144,7 +144,7 @@ test('resolve_period_presets', () => {
   const snaps = ['2026-12-16', '2026-12-21', '2026-12-24', '2026-12-27'];
   assert.deepEqual(resolvePeriodPreset(snaps, '7d'), {
     preset: '7d',
-    fromDate: '2026-12-16',
+    fromDate: '2026-12-21',
     toDate: '2026-12-27',
   });
   assert.deepEqual(resolvePeriodPreset(snaps, 'last_cut'), {

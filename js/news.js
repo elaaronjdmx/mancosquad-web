@@ -39,7 +39,7 @@ export function generateClanNews({ data, evolutionRows = [], awards = null, from
       : data?.seasonLabel || 'Temporada actual';
 
   const seed = stableHash(`${fromDate}|${toDate}|${players.map((p) => p.rp).join(',')}`);
-  const mvp = byId('mvp');
+  const mvp = byId('mvp')?.primaryValue.includes('pts') ? byId('mvp') : null;
   const destructor = byId('destructor');
   const medico = byId('medico');
   const manco = byId('manco_oro');
@@ -55,7 +55,7 @@ export function generateClanNews({ data, evolutionRows = [], awards = null, from
     headline = pick(
       [
         `${mvp.player.nickname} se roba el micrófono como MVP del periodo (${mvp.primaryValue}).`,
-        `Portada del clan: ${mvp.player.nickname} comanda la semana con ${mvp.primaryValue}.`,
+        `Portada del clan: ${mvp.player.nickname} comanda el periodo con ${mvp.primaryValue}.`,
       ],
       seed
     );

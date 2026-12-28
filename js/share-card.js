@@ -220,7 +220,7 @@ export async function sharePlayerCard(player, evo = null, meta = {}) {
     ctx.fill();
     ctx.fillStyle = '#060c17';
     ctx.font = '800 22px "JetBrains Mono", monospace';
-    ctx.fillText('👑 MVP SEMANAL', W / 2, 242);
+    ctx.fillText('👑 MVP DEL PERIODO', W / 2, 242);
   }
 
   // Avatar circular

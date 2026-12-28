@@ -22,7 +22,7 @@ const evo7d = computeWeeklyEvolution(
 const awards7d = computeSquadAwards(baseData.resumenActual, evo7d);
 
 test('router_parses_all_v2_routes_and_subtabs', () => {
-  assert.deepEqual(VIEWS, ['inicio', 'cartas', 'duelo', 'stats', 'premios', 'jugador']);
+  assert.deepEqual(VIEWS, ['inicio', 'cartas', 'duelo', 'stats', 'premios', 'fama', 'jugador']);
   assert.deepEqual(parseRoute('#inicio', ROSTER), { view: 'inicio' });
   assert.deepEqual(parseRoute('#cartas', ROSTER), { view: 'cartas' });
   assert.deepEqual(parseRoute('#duelo', ROSTER), { view: 'duelo' });

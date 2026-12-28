@@ -3,7 +3,7 @@
  * Compatible con rutas v1 y accesible mediante View Transitions + foco en encabezado.
  */
 
-export const VIEWS = ['inicio', 'cartas', 'duelo', 'stats', 'premios', 'jugador'];
+export const VIEWS = ['inicio', 'cartas', 'duelo', 'stats', 'premios', 'fama', 'jugador'];
 export const STATS_SUBTABS = ['tabla', 'carga', 'evolucion'];
 
 const V1_REDIRECTS = {
@@ -38,6 +38,12 @@ export function parseRoute(rawHash, roster = []) {
     return { ...V1_REDIRECTS[head], redirectedFrom: head };
   }
 
+  if (head === 'duelo' && parts.length === 3) {
+    const [a,b] = parts.slice(1).map(tag => roster?.find(p => p.gamertag?.toLowerCase() === tag.toLowerCase()));
+    if (a && b && a !== b) return {view:'duelo', a:a.gamertag, b:b.gamertag};
+    return {view:'duelo'};
+  }
+  if (head === 'fama') return {view:'fama'};
   if (head === 'inicio' || head === 'cartas' || head === 'duelo' || head === 'premios') {
     return { view: head };
   }
@@ -65,6 +71,9 @@ export function parseRoute(rawHash, roster = []) {
  */
 export function buildRouteHash(route) {
   if (!route || !route.view) return '#inicio';
+  if (route.view === 'duelo' && route.a && route.b) {
+    return '#duelo/' + encodeURIComponent(route.a) + '/' + encodeURIComponent(route.b);
+  }
   if (route.view === 'stats') {
     const sub = STATS_SUBTABS.includes(route.subTab) ? route.subTab : 'tabla';
     return sub === 'tabla' ? '#stats' : `#stats/${sub}`;

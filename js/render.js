@@ -407,7 +407,7 @@ export function renderUltimateCards(
               aria-pressed="false"
               aria-label="Voltear carta Ultimate Team de ${escapeHtml(p.nickname)}, ${rating.ovr} OVR"
             >
-              ${isMvp ? '<span class="ut-mvp-ribbon">👑 MVP SEMANAL</span>' : ''}
+              ${isMvp ? '<span class="ut-mvp-ribbon">👑 MVP DEL PERIODO</span>' : ''}
               <div class="ut-top">
                 <div class="ut-ovr-box">
                   <span class="ut-ovr-num">${rating.ovr}</span>
@@ -423,6 +423,7 @@ export function renderUltimateCards(
               </div>
               <strong class="ut-name">${escapeHtml(p.nickname)}</strong>
               <span class="ut-gamertag">${escapeHtml(p.gamertag)}</span>
+              <span class="edition-label"></span>
               <div class="ut-attrs-grid">${attrsHtml}</div>
               <span class="ut-flip-hint">Toca para voltear ↻</span>
             </button>
@@ -1003,7 +1004,7 @@ export function renderPlayerDossier(profile, allPlayers, { metricKey = 'rp', isM
           <div class="hero-badges">
             <span class="ut-cat-pill">${escapeHtml(rating.category.emoji)} ${escapeHtml(rating.category.label)} · ${rating.ovr} OVR</span>
             <span class="tier-sub-badge" style="color:${tierMeta.accent};border-color:${tierMeta.color};">${escapeHtml(p.rank)}</span>
-            ${isMvp ? '<span class="news-period-badge">👑 MVP semanal</span>' : ''}
+            ${isMvp ? '<span class="news-period-badge">👑 MVP del periodo</span>' : ''}
           </div>
           <h1 data-view-heading tabindex="-1">${escapeHtml(p.nickname)}</h1>
           <p class="hero-motto">${escapeHtml(p.gamertag)} · ${p.rp.toLocaleString('es-MX')} RP · ${
