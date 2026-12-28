@@ -181,7 +181,10 @@ export function launchConfetti(opts = {}) {
 /**
  * Renderiza el banner "Winner Winner Chicken Dinner" cuando alguien sumó wins en el corte.
  */
-export function renderChickenDinnerBanner(winners, { snapshotKey = '', onCelebrate = null } = {}) {
+export function renderChickenDinnerBanner(
+  winners,
+  { snapshotKey = '', periodLabel = '', onCelebrate = null } = {}
+) {
   const banner = document.getElementById('chicken-dinner-banner');
   if (!banner) return;
 
@@ -195,22 +198,28 @@ export function renderChickenDinnerBanner(winners, { snapshotKey = '', onCelebra
   const avatarsHtml = winners
     .map(
       (w) => `
-        <span class="chicken-winner-chip">
+        <button
+          type="button"
+          class="chicken-winner-chip"
+          data-open-profile="${escapeHtml(w.gamertag)}"
+          aria-label="Ver expediente de ${escapeHtml(w.nickname)}"
+        >
           ${renderAvatarHtml(w.gamertag, { size: 'xs', tier: w.curr.rankTier })}
           <strong>${escapeHtml(w.nickname)}</strong>
           <span class="chicken-win-plus">+${w.deltaWins} ${w.deltaWins === 1 ? 'Win' : 'Wins'}</span>
-        </span>
+        </button>
       `
     )
     .join('');
 
+  const periodCopy = periodLabel ? `en ${escapeHtml(periodLabel)}:` : 'en el periodo activo:';
   banner.innerHTML = `
     <div class="chicken-banner-inner">
       <div class="chicken-banner-copy">
         <span class="chicken-eyebrow">🍗 Winner Winner Chicken Dinner</span>
         <p>
-          <strong>${totalNewWins === 1 ? '1 nueva victoria' : `${totalNewWins} nuevas victorias`}</strong>
-          en el último corte semanal:
+          <strong>${totalNewWins === 1 ? '1 nueva victoria individual' : `${totalNewWins} nuevas victorias individuales`}</strong>
+          ${periodCopy}
         </p>
         <div class="chicken-winners-row">${avatarsHtml}</div>
       </div>

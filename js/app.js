@@ -1,35 +1,47 @@
 /**
- * Orquestador principal de MANCOSQUAD PUBG Xbox Ranked Web.
+ * Orquestador principal de MANCOSQUAD 2.0 (Fase 1).
+ * Arranque cache-first / skeletons (cero flash demo), enrutador #hash, analítica v2 e interacciones.
  */
 
-import { initAtmosphere } from './atmosphere.js';
+import { animateCountUp, initAtmosphere } from './atmosphere.js';
 import { initGroupPhoto, renderCalibrationModalBody } from './avatars.js';
 import { launchCelebrationBurst, renderChickenDinnerBanner } from './celebration.js';
-import { renderDeltaChart, renderProgressChart } from './charts.js';
-import { CLAN_CONFIG, getActiveEndpointUrl } from './config.js';
+import { renderProgressChart } from './charts.js';
+import { CLAN_CONFIG, ROSTER, getActiveEndpointUrl } from './config.js';
 import {
-  computeAirdropAwards,
+  computeCarryRanking,
+  computeDuelAnalysis,
+  computePlayerProfileAnalytics,
+  computePlayerRating,
+  computeSquadAwards,
+  computeTeamAverages,
   computeWeeklyEvolution,
-  computeWeeklyHighlights,
   fetchClanData,
   getWeeklyWinGainers,
   normalizePayload,
+  readCachedPayload,
+  resolvePeriodPreset,
+  writeCachedPayload,
 } from './data.js';
 import { FALLBACK_DATA } from './fallback-data.js';
+import { generateClanNews, generateDuelCommentary } from './news.js';
 import {
+  renderAwardsView,
+  renderCarrySection,
+  renderClanNews,
   renderDuelComparison,
   renderDuelControls,
-  renderEvolutionControls,
-  renderEvolutionTable,
-  renderFullStatsTable,
+  renderDuelHistory,
+  renderEvolutionConsolidated,
   renderHeroMeta,
-  renderHighlights,
-  renderMobileEvoCards,
-  renderMobileStatsCards,
+  renderPlayerDossier,
   renderRankings,
-  renderTierPanel,
+  renderSkeletons,
+  renderStatsTableAndProjection,
+  renderUltimateCards,
 } from './render.js';
-import { sharePlayerCard } from './share-card.js';
+import { initRouter } from './router.js';
+import { shareDuelCard, sharePlayerCard } from './share-card.js';
 import {
   isSoundEnabled,
   playAirdropOpen,
@@ -40,33 +52,136 @@ import {
 } from './sound.js';
 
 const ADMIN_STORAGE_KEY = 'mancosquad_admin';
+const AIRDROP_SESSION_KEY = 'mancosquad_airdrop_opened';
 
 const state = {
-  data: normalizePayload(FALLBACK_DATA, { isDemoFallback: true }),
+  data: null,
+  statusMode: 'loading', // 'loading' | 'syncing' | 'live' | 'offline'
+  route: { view: 'inicio' },
+  statsSubTab: 'tabla',
+  periodPreset: '7d',
+  userChangedPeriod: false,
   fromDate: '',
   toDate: '',
   podiumMetric: 'kda',
   chartMetric: 'rp',
+  profileMetric: 'rp',
+  cardSort: 'ovr',
+  cardTier: 'all',
+  awardFilter: 'all',
   hiddenPlayers: new Set(),
   mobileSortKey: 'rp',
   mobileSortDir: 'desc',
   duelA: 'aaronjdmx',
   duelB: 'BubuSavage24',
+  duelHistory: [],
   airdropOpened: false,
-  isLoading: false,
   isAdmin: false,
+  hasCountedUpInicio: false,
+  lastNews: null,
+  lastAwards: null,
+  lastEvolution: [],
+  lastStatusMessage: '',
 };
 
+let router = null;
+let atmosphere = null;
 const collator = new Intl.Collator('es', { numeric: true, sensitivity: 'base' });
 
-function selectDefaultSnapshots(snapshots) {
-  if (!snapshots || snapshots.length === 0) {
-    state.fromDate = '';
-    state.toDate = '';
+/* ==========================================================================
+ * Helpers de estado y almacenamiento seguro
+ * ========================================================================== */
+
+function readSessionAirdrop() {
+  try {
+    return window.sessionStorage.getItem(AIRDROP_SESSION_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function saveSessionAirdrop(open) {
+  try {
+    if (open) window.sessionStorage.setItem(AIRDROP_SESSION_KEY, '1');
+    else window.sessionStorage.removeItem(AIRDROP_SESSION_KEY);
+  } catch {
+    // ignorar
+  }
+}
+
+function readDuelHistory() {
+  try {
+    const raw = window.localStorage.getItem(CLAN_CONFIG.storageKeys.duelHistory);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.slice(0, 15) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveDuelHistory(entries) {
+  try {
+    window.localStorage.setItem(CLAN_CONFIG.storageKeys.duelHistory, JSON.stringify(entries.slice(0, 15)));
+  } catch {
+    // ignorar
+  }
+}
+
+function pushDuelHistory(analysis) {
+  if (!analysis || !analysis.playerA?.gamertag || !analysis.playerB?.gamertag) return;
+  const next = {
+    a: analysis.playerA.gamertag,
+    b: analysis.playerB.gamertag,
+    scoreA: analysis.scoreA,
+    scoreB: analysis.scoreB,
+    pctA: analysis.pctA,
+    pctB: analysis.pctB,
+    ts: Date.now(),
+  };
+  const head = state.duelHistory[0];
+  if (
+    head &&
+    head.a.toLowerCase() === next.a.toLowerCase() &&
+    head.b.toLowerCase() === next.b.toLowerCase()
+  ) {
     return;
   }
-  state.toDate = snapshots[snapshots.length - 1];
-  state.fromDate = snapshots.length >= 2 ? snapshots[snapshots.length - 2] : snapshots[0];
+  state.duelHistory = [next, ...state.duelHistory].slice(0, 15);
+  saveDuelHistory(state.duelHistory);
+}
+
+function announceStatus(message) {
+  const statusEl = document.getElementById('app-status');
+  if (!statusEl) return;
+  if (!message) {
+    statusEl.textContent = '';
+    return;
+  }
+  let text = message;
+  if (text === state.lastStatusMessage) text += '\u00A0';
+  state.lastStatusMessage = text;
+  statusEl.textContent = text;
+}
+
+function showToast(message, type = 'info') {
+  const toast = document.getElementById('toast-banner');
+  if (!toast) return;
+  toast.textContent = message;
+  toast.dataset.type = type;
+  toast.hidden = false;
+  window.clearTimeout(showToast._timer);
+  showToast._timer = window.setTimeout(() => {
+    toast.hidden = true;
+  }, 4400);
+}
+
+function applyPeriodPreset(preset) {
+  const snaps = state.data?.snapshots || [];
+  const resolved = resolvePeriodPreset(snaps, preset);
+  state.periodPreset = resolved.preset;
+  state.fromDate = resolved.fromDate;
+  state.toDate = resolved.toDate;
 }
 
 function syncDuelDefaults(players) {
@@ -80,91 +195,91 @@ function syncDuelDefaults(players) {
   }
 }
 
-function renderAll() {
-  const { data } = state;
-  const evolutionRows = computeWeeklyEvolution(
-    data.historialSemanal,
-    state.fromDate,
-    state.toDate,
-    data.resumenActual
-  );
-  const awards = computeAirdropAwards(data.resumenActual, evolutionRows);
-  const winGainers = getWeeklyWinGainers(evolutionRows);
-  syncDuelDefaults(data.resumenActual);
+function getDuelObjects() {
+  const players = state.data?.resumenActual || [];
+  if (players.length < 2) return { analysis: null, commentary: null };
+  syncDuelDefaults(players);
+  const a = players.find((p) => p.gamertag.toLowerCase() === state.duelA.toLowerCase()) || players[0];
+  const b = players.find((p) => p.gamertag.toLowerCase() === state.duelB.toLowerCase()) || players[1];
+  const analysis = computeDuelAnalysis(a, b);
+  const commentary = generateDuelCommentary(analysis, state.data?.lastUpdated?.slice(0, 10) || '');
+  return { analysis, commentary };
+}
 
-  renderHeroMeta(data);
-  renderChickenDinnerBanner(winGainers, {
-    snapshotKey: `${state.fromDate}_${state.toDate}`,
-    onCelebrate: () => playChickenDinner(),
+/* ==========================================================================
+ * Render global y por vista
+ * ========================================================================== */
+
+function syncStatsSubTabs() {
+  document.querySelectorAll('[data-stats-subtab]').forEach((btn) => {
+    const active = btn.dataset.statsSubtab === state.statsSubTab;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-selected', String(active));
   });
-  renderRankings(data.resumenActual, state.podiumMetric);
-  renderTierPanel(data.resumenActual, evolutionRows);
-  renderDuelControls(data.resumenActual, state.duelA, state.duelB);
-  renderDuelComparison(data.resumenActual, state.duelA, state.duelB);
-  renderFullStatsTable(data.resumenActual);
-  renderMobileStatsCards(data.resumenActual, state.mobileSortKey, state.mobileSortDir);
-  renderEvolutionControls(data.snapshots, state.fromDate, state.toDate);
-  renderEvolutionTable(evolutionRows);
-  renderMobileEvoCards(evolutionRows);
-  renderHighlights(awards);
-  renderCharts(evolutionRows);
-  syncAirdropState();
+  document.querySelectorAll('[data-stats-panel]').forEach((panel) => {
+    panel.hidden = panel.dataset.statsPanel !== state.statsSubTab;
+  });
 }
 
-function syncAirdropState() {
-  const stage = document.getElementById('airdrop-crate-stage');
-  const revealed = document.getElementById('airdrop-revealed');
-  if (!stage || !revealed) return;
-  stage.hidden = state.airdropOpened;
-  revealed.hidden = !state.airdropOpened;
+function syncActiveView() {
+  const activeView = state.route.view || 'inicio';
+  document.querySelectorAll('[data-view]').forEach((sec) => {
+    sec.hidden = sec.dataset.view !== activeView;
+  });
+  const navTarget = activeView === 'jugador' ? '' : activeView;
+  document.querySelectorAll('[data-nav-view]').forEach((link) => {
+    if (link.dataset.navView === navTarget) {
+      link.setAttribute('aria-current', 'page');
+    } else {
+      link.removeAttribute('aria-current');
+    }
+  });
+  syncStatsSubTabs();
+  atmosphere?.syncPlayState?.();
 }
 
-function renderCharts(evolutionRows) {
-  const evo =
-    evolutionRows ||
-    computeWeeklyEvolution(
-      state.data.historialSemanal,
-      state.fromDate,
-      state.toDate,
-      state.data.resumenActual
-    );
-  const layout = document.getElementById('charts-layout');
-  const progressCard = document.getElementById('progress-chart-card');
-  const progressContainer = document.getElementById('progress-chart-container');
-  const deltaSubtitle = document.getElementById('delta-chart-subtitle');
-  const deltaContainer = document.getElementById('delta-chart-container');
+function renderDossierIfActive() {
+  if (state.route.view !== 'jugador' || !state.data) return;
+  const profile = computePlayerProfileAnalytics(state.route.gamertag, state.data, state.lastAwards);
+  if (!profile) {
+    router?.navigate({ view: 'inicio' }, { replace: true });
+    return;
+  }
+  const isMvp =
+    Boolean(state.lastAwards?.mvpGamertag) &&
+    state.lastAwards.mvpGamertag.toLowerCase() === profile.player.gamertag.toLowerCase();
+  renderPlayerDossier(profile, state.data.resumenActual, {
+    metricKey: state.profileMetric,
+    isMvp,
+  });
+}
 
-  // Con menos de 3 cortes semanales, ocultar gráfica de líneas y destacar las barras de cambio
-  const showLineChart = state.data.snapshots.length >= 3;
+function renderZoomChartIfOpen() {
+  const dialog = document.getElementById('chart-zoom-dialog');
+  const container = document.getElementById('chart-zoom-container');
+  if (!dialog?.open || !container || !state.data) return;
+  renderProgressChart(container, {
+    history: state.data.historialSemanal,
+    snapshots: state.data.snapshots,
+    metricKey: state.chartMetric,
+    hiddenSet: state.hiddenPlayers,
+    fullscreen: true,
+  });
+  bindLegendToggles(container);
+}
 
-  if (progressCard) {
-    progressCard.hidden = !showLineChart;
-  }
-  if (layout) {
-    layout.classList.toggle('charts-layout--single', !showLineChart);
-  }
-  if (deltaSubtitle) {
-    deltaSubtitle.textContent = showLineChart
-      ? 'Deltas entre los cortes seleccionados'
-      : 'Mostrando variación entre cortes (la gráfica de líneas se activa al registrar 3 o más cortes)';
-  }
-
-  if (showLineChart && progressContainer) {
-    renderProgressChart(progressContainer, {
-      history: state.data.historialSemanal,
-      snapshots: state.data.snapshots,
-      metricKey: state.chartMetric,
-      hiddenSet: state.hiddenPlayers,
-    });
-    bindLegendToggles(progressContainer);
-  }
-
-  if (deltaContainer) {
-    renderDeltaChart(deltaContainer, {
-      evolutionRows: evo,
-      metricKey: state.chartMetric,
-    });
-  }
+function renderEvolutionPart() {
+  if (!state.data) return;
+  renderEvolutionConsolidated(state.data, state.lastEvolution, {
+    preset: state.periodPreset,
+    fromDate: state.fromDate,
+    toDate: state.toDate,
+    metricKey: state.chartMetric,
+    hiddenPlayers: state.hiddenPlayers,
+  });
+  const progressWrap = document.getElementById('progress-chart-container');
+  if (progressWrap) bindLegendToggles(progressWrap);
+  renderZoomChartIfOpen();
 }
 
 function bindLegendToggles(container) {
@@ -172,165 +287,192 @@ function bindLegendToggles(container) {
     btn.addEventListener('click', () => {
       const key = btn.dataset.togglePlayer;
       if (!key) return;
-      if (state.hiddenPlayers.has(key)) {
-        state.hiddenPlayers.delete(key);
-      } else {
-        state.hiddenPlayers.add(key);
-      }
-      renderCharts();
+      if (state.hiddenPlayers.has(key)) state.hiddenPlayers.delete(key);
+      else state.hiddenPlayers.add(key);
+      renderEvolutionPart();
     });
   });
 }
 
-function setLoadingState(loading, message = '') {
-  state.isLoading = loading;
-  const refreshBtn = document.getElementById('refresh-btn');
-  const statusEl = document.getElementById('app-status');
+function renderDuelPart({ recordHistory = false, celebrate = false } = {}) {
+  if (!state.data) return;
+  renderDuelControls(state.data.resumenActual, state.duelA, state.duelB);
+  const { analysis, commentary } = getDuelObjects();
+  if (!analysis) return;
+  renderDuelComparison(analysis, commentary);
+  if (recordHistory) pushDuelHistory(analysis);
+  renderDuelHistory(state.duelHistory, state.data.resumenActual);
 
-  if (refreshBtn) {
-    refreshBtn.disabled = loading;
-    refreshBtn.classList.toggle('is-loading', loading);
-    refreshBtn.setAttribute('aria-busy', String(loading));
-    refreshBtn.setAttribute('aria-label', loading ? 'Actualizando datos…' : 'Actualizar datos');
-    refreshBtn.setAttribute('title', loading ? 'Actualizando datos…' : 'Actualizar datos');
-  }
-
-  if (statusEl && message) {
-    statusEl.textContent = message;
+  if (celebrate && analysis.winner !== 'tie' && Math.max(analysis.pctA, analysis.pctB) >= 55) {
+    const arena = document.getElementById('duel-arena');
+    launchCelebrationBurst({ originEl: arena, theme: 'gold', confettiCount: 28, sparkCount: 26, durationMs: 1800 });
   }
 }
 
-async function loadDataFromEndpoint({ silentIfEmpty = false } = {}) {
+function renderAll({ animateInicio = false } = {}) {
+  if (!state.data) return;
+  const { data } = state;
+
+  state.lastEvolution = computeWeeklyEvolution(
+    data.historialSemanal,
+    state.fromDate,
+    state.toDate,
+    data.resumenActual
+  );
+  state.lastAwards = computeSquadAwards(data.resumenActual, state.lastEvolution);
+  state.lastNews = generateClanNews({
+    data,
+    evolutionRows: state.lastEvolution,
+    awards: state.lastAwards,
+    fromDate: state.fromDate,
+    toDate: state.toDate,
+  });
+
+  renderHeroMeta(data, {
+    mvpGamertag: state.lastAwards.mvpGamertag,
+    statusMode: state.statusMode,
+  });
+
+  const winGainers = getWeeklyWinGainers(state.lastEvolution);
+  renderChickenDinnerBanner(winGainers, {
+    snapshotKey: `${state.fromDate}_${state.toDate}`,
+    periodLabel: state.lastNews.periodLabel,
+    onCelebrate: () => playChickenDinner(),
+  });
+
+  renderClanNews(state.lastNews);
+  renderRankings(data.resumenActual, state.podiumMetric);
+  renderUltimateCards(data.resumenActual, state.lastEvolution, {
+    sortKey: state.cardSort,
+    tierFilter: state.cardTier,
+    mvpGamertag: state.lastAwards.mvpGamertag,
+  });
+
+  renderDuelPart({ recordHistory: false, celebrate: false });
+
+  renderStatsTableAndProjection(data.resumenActual, state.lastEvolution, {
+    mobileSortKey: state.mobileSortKey,
+    mobileSortDir: state.mobileSortDir,
+  });
+
+  const carryRows = computeCarryRanking(data.resumenActual);
+  const teamAvg = computeTeamAverages(data.resumenActual);
+  renderCarrySection(carryRows, teamAvg.avgDamage, teamAvg.kpr);
+
+  renderEvolutionPart();
+  renderAwardsView(state.lastAwards, {
+    airdropOpened: state.airdropOpened,
+    filter: state.awardFilter,
+  });
+  renderDossierIfActive();
+
+  if (animateInicio && state.route.view === 'inicio' && !state.hasCountedUpInicio) {
+    state.hasCountedUpInicio = true;
+    animateCountUp(document.getElementById('hero-kpis'), 450);
+  }
+}
+
+/* ==========================================================================
+ * Carga de datos en vivo (cero flash demo)
+ * ========================================================================== */
+
+function setLoadingButton(loading) {
+  const refreshBtn = document.getElementById('refresh-btn');
+  if (!refreshBtn) return;
+  refreshBtn.disabled = loading;
+  refreshBtn.classList.toggle('is-loading', loading);
+  refreshBtn.setAttribute('aria-busy', String(loading));
+}
+
+async function fetchAndApplyLive({ isManual = false } = {}) {
   const endpoint = getActiveEndpointUrl();
   if (!endpoint) {
-    if (!silentIfEmpty) {
-      setLoadingState(false, 'No hay URL de Apps Script configurada. Mostrando datos de demostración.');
-      openEndpointDialog();
+    if (!state.data) {
+      state.data = normalizePayload(FALLBACK_DATA, { isDemoFallback: true });
+      state.statusMode = 'offline';
+      applyPeriodPreset('7d');
+      renderSkeletons(false);
+      renderAll({ animateInicio: true });
     }
+    if (isManual && state.isAdmin) openEndpointDialog();
     return false;
   }
 
-  setLoadingState(true, 'Consultando Google Sheets en vivo…');
+  setLoadingButton(true);
+  if (state.data) {
+    state.statusMode = 'syncing';
+    renderHeroMeta(state.data, {
+      mvpGamertag: state.lastAwards?.mvpGamertag,
+      statusMode: 'syncing',
+    });
+  } else {
+    window.setTimeout(() => {
+      if (!state.data) announceStatus('Cargando estadísticas del clan…');
+    }, 100);
+  }
+
   try {
     const liveData = await fetchClanData(endpoint);
+    writeCachedPayload(liveData);
     state.data = liveData;
-    selectDefaultSnapshots(liveData.snapshots);
-    renderAll();
-    setLoadingState(
-      false,
-      `Datos actualizados desde Google Sheets (${liveData.resumenActual.length} jugadores).`
-    );
+    state.statusMode = 'live';
+    if (!state.userChangedPeriod || !state.toDate) {
+      applyPeriodPreset('7d');
+    }
+    renderSkeletons(false);
+    renderAll({ animateInicio: true });
+    announceStatus('');
+    if (isManual) showToast('Estadísticas actualizadas en vivo.', 'success');
     return true;
   } catch (err) {
-    const msg = err && err.message ? err.message : 'Error desconocido al consultar el endpoint.';
-    setLoadingState(false, `No se pudo cargar en vivo: ${msg}`);
-    showToast(`Error al conectar: ${msg}`, 'error');
+    const msg = err?.message || 'No se pudo conectar con el servidor.';
+    if (state.data) {
+      state.statusMode = state.data.isDemoFallback ? 'offline' : 'live';
+      renderHeroMeta(state.data, {
+        mvpGamertag: state.lastAwards?.mvpGamertag,
+        statusMode: state.statusMode,
+      });
+      if (isManual) showToast(`Sin conexión: conservando último corte real.`, 'info');
+    } else {
+      state.data = normalizePayload(FALLBACK_DATA, { isDemoFallback: true });
+      state.statusMode = 'offline';
+      applyPeriodPreset('7d');
+      renderSkeletons(false);
+      renderAll({ animateInicio: true });
+      announceStatus('Mostrando respaldo local por falta de conexión.');
+    }
+    if (isManual && state.isAdmin) {
+      showToast(`Error admin: ${msg}`, 'error');
+    }
     return false;
+  } finally {
+    setLoadingButton(false);
   }
 }
 
-function showToast(message, type = 'info') {
-  const toast = document.getElementById('toast-banner');
-  if (!toast) return;
-  toast.textContent = message;
-  toast.dataset.type = type;
-  toast.hidden = false;
-  window.clearTimeout(showToast._timer);
-  showToast._timer = window.setTimeout(() => {
-    toast.hidden = true;
-  }, 4800);
-}
-
 /* ==========================================================================
- * Ordenamiento accesible de la tabla completa (Invoker Commands + fallback)
+ * Modales, Admin y Tabla ordenable
  * ========================================================================== */
 
-function setupSortableTable() {
-  const table = document.getElementById('full-stats-table');
-  const tbody = table?.querySelector('tbody');
-  const status = document.getElementById('table-sort-status');
-  if (!table || !tbody) return;
-
-  const reorderRows = (orderedRows) => {
-    const apply = () => {
-      if (typeof tbody.moveBefore === 'function') {
-        for (const row of orderedRows) {
-          tbody.moveBefore(row, null);
-        }
-      } else {
-        for (const row of orderedRows) {
-          tbody.appendChild(row);
-        }
-      }
-    };
-
-    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (!reduceMotion && typeof table.startViewTransition === 'function') {
-      table.startViewTransition(apply);
-    } else {
-      apply();
-    }
-  };
-
-  const sortBy = (button) => {
-    const th = button.closest('th');
-    if (!th) return;
-
-    const currentSort = th.getAttribute('aria-sort');
-    const isNumeric = th.dataset.type === 'number';
-    let direction;
-    if (!currentSort) {
-      direction = isNumeric ? 'descending' : 'ascending';
-    } else {
-      direction = currentSort === 'ascending' ? 'descending' : 'ascending';
-    }
-
-    for (const header of table.tHead.rows[0].cells) {
-      header.removeAttribute('aria-sort');
-    }
-    th.setAttribute('aria-sort', direction);
-
-    const colIdx = th.cellIndex;
-    const factor = direction === 'ascending' ? 1 : -1;
-    const rows = [...tbody.rows];
-    const readValue = (row) => {
-      const cell = row.cells[colIdx];
-      return cell?.dataset.value ?? cell?.textContent.trim() ?? '';
-    };
-
-    const keyed = rows.map((row) => ({ row, val: readValue(row) }));
-    keyed.sort((a, b) => {
-      if (isNumeric) {
-        return factor * (Number(a.val) - Number(b.val));
-      }
-      return factor * collator.compare(String(a.val), String(b.val));
+function setupDialogLightDismissFallback() {
+  document.querySelectorAll('dialog').forEach((dialog) => {
+    dialog.querySelectorAll('[data-close-dialog]').forEach((btn) => {
+      btn.addEventListener('click', () => dialog.close());
     });
-
-    reorderRows(keyed.map((item) => item.row));
-
-    if (status) {
-      const dirLabel = direction === 'ascending' ? 'ascendente' : 'descendente';
-      status.textContent = `Tabla ordenada por ${button.textContent.trim()}, ${dirLabel}, ${rows.length} jugadores.`;
-    }
-  };
-
-  table.addEventListener('command', (event) => {
-    if (event.command === '--sort' && event.source) {
-      sortBy(event.source);
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      dialog.addEventListener('click', (event) => {
+        if (event.target !== dialog) return;
+        const rect = dialog.getBoundingClientRect();
+        const inside =
+          rect.top <= event.clientY &&
+          event.clientY <= rect.top + rect.height &&
+          rect.left <= event.clientX &&
+          event.clientX <= rect.left + rect.width;
+        if (!inside) dialog.close();
+      });
     }
   });
-
-  // Fallback para navegadores sin Invoker Commands (evita doble sort en navegadores compatibles)
-  if (!('commandForElement' in HTMLButtonElement.prototype)) {
-    for (const button of table.tHead.querySelectorAll('button[command="--sort"]')) {
-      button.addEventListener('click', () => sortBy(button));
-    }
-  }
 }
-
-/* ==========================================================================
- * Modales nativos (<dialog>)
- * ========================================================================== */
 
 function openEndpointDialog() {
   const dialog = document.getElementById('endpoint-dialog');
@@ -346,171 +488,68 @@ function openAvatarDialog() {
   const dialog = document.getElementById('avatar-dialog');
   const body = document.getElementById('avatar-dialog-body');
   if (!dialog || !body) return;
-  renderCalibrationModalBody(body, () => {
-    // Re-render ligero al mover los sliders
-    const evo = computeWeeklyEvolution(
-      state.data.historialSemanal,
-      state.fromDate,
-      state.toDate,
-      state.data.resumenActual
-    );
-    renderRankings(state.data.resumenActual, state.podiumMetric);
-    renderTierPanel(state.data.resumenActual, evo);
-    renderDuelComparison(state.data.resumenActual, state.duelA, state.duelB);
-    renderFullStatsTable(state.data.resumenActual);
-    renderMobileStatsCards(state.data.resumenActual, state.mobileSortKey, state.mobileSortDir);
-    renderEvolutionTable(evo);
-    renderMobileEvoCards(evo);
-    renderHighlights(computeAirdropAwards(state.data.resumenActual, evo));
-  });
+  renderCalibrationModalBody(body, () => renderAll());
   dialog.showModal();
 }
 
-function setupControls() {
-  document.getElementById('refresh-btn')?.addEventListener('click', () => {
-    loadDataFromEndpoint({ silentIfEmpty: false });
-  });
+function setupSortableTable() {
+  const table = document.getElementById('full-stats-table');
+  const tbody = table?.querySelector('tbody');
+  const status = document.getElementById('table-sort-status');
+  if (!table || !tbody) return;
 
-  document.querySelectorAll('[data-open-endpoint]').forEach((btn) => {
-    btn.addEventListener('click', openEndpointDialog);
-  });
+  const sortBy = (button) => {
+    const th = button.closest('th');
+    if (!th) return;
+    const isNumeric = th.dataset.type === 'number';
+    const currentSort = th.getAttribute('aria-sort');
+    const direction = !currentSort
+      ? isNumeric
+        ? 'descending'
+        : 'ascending'
+      : currentSort === 'ascending'
+        ? 'descending'
+        : 'ascending';
 
-  document.querySelectorAll('[data-open-avatars]').forEach((btn) => {
-    btn.addEventListener('click', openAvatarDialog);
-  });
+    for (const h of table.tHead.rows[0].cells) h.removeAttribute('aria-sort');
+    th.setAttribute('aria-sort', direction);
 
-  // Cerrar modales con botón o clic en backdrop
-  document.querySelectorAll('dialog').forEach((dialog) => {
-    dialog.querySelectorAll('[data-close-dialog]').forEach((btn) => {
-      btn.addEventListener('click', () => dialog.close());
-    });
-    dialog.addEventListener('click', (event) => {
-      if (event.target === dialog) {
-        dialog.close();
-      }
-    });
-  });
-
-  // Guardar y probar URL del endpoint
-  const endpointForm = document.getElementById('endpoint-form');
-  endpointForm?.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    const input = document.getElementById('endpoint-url-input');
-    const feedback = document.getElementById('endpoint-feedback');
-    const submitBtn = endpointForm.querySelector('button[type="submit"]');
-    const url = (input?.value || '').trim();
-
-    if (!url) {
-      try {
-        window.localStorage.removeItem(CLAN_CONFIG.storageKeys.endpointUrl);
-      } catch {
-        // ignorar
-      }
-      state.data = normalizePayload(FALLBACK_DATA, { isDemoFallback: true });
-      selectDefaultSnapshots(state.data.snapshots);
-      renderAll();
-      feedback.textContent = 'Se limpió la URL. Volviendo a datos de demostración.';
-      showToast('Modo demostración activado.', 'info');
-      return;
-    }
-
-    if (submitBtn) submitBtn.disabled = true;
-    feedback.textContent = 'Probando conexión con Google Apps Script…';
-
-    try {
-      const liveData = await fetchClanData(url);
-      try {
-        window.localStorage.setItem(CLAN_CONFIG.storageKeys.endpointUrl, url);
-      } catch {
-        // ignorar
-      }
-      state.data = liveData;
-      selectDefaultSnapshots(liveData.snapshots);
-      renderAll();
-      feedback.textContent = `¡Conexión exitosa! ${liveData.resumenActual.length} jugadores cargados.`;
-      showToast('Google Sheet conectado en vivo.', 'success');
-      document.getElementById('endpoint-dialog')?.close();
-    } catch (err) {
-      feedback.textContent = err && err.message ? err.message : 'No se pudo conectar con la URL.';
-    } finally {
-      if (submitBtn) submitBtn.disabled = false;
-    }
-  });
-
-  // Selectores de cortes de evolución semanal
-  document.getElementById('evo-from-select')?.addEventListener('change', (e) => {
-    state.fromDate = e.target.value;
-    const evo = computeWeeklyEvolution(
-      state.data.historialSemanal,
-      state.fromDate,
-      state.toDate,
-      state.data.resumenActual
+    const colIdx = th.cellIndex;
+    const factor = direction === 'ascending' ? 1 : -1;
+    const rows = [...tbody.rows];
+    const keyed = rows.map((row) => ({
+      row,
+      val: row.cells[colIdx]?.dataset.value ?? row.cells[colIdx]?.textContent.trim() ?? '',
+    }));
+    keyed.sort((a, b) =>
+      isNumeric ? factor * (Number(a.val) - Number(b.val)) : factor * collator.compare(String(a.val), String(b.val))
     );
-    renderEvolutionControls(state.data.snapshots, state.fromDate, state.toDate);
-    renderChickenDinnerBanner(getWeeklyWinGainers(evo), {
-      snapshotKey: `${state.fromDate}_${state.toDate}`,
-      onCelebrate: () => playChickenDinner(),
-    });
-    renderEvolutionTable(evo);
-    renderMobileEvoCards(evo);
-    renderHighlights(computeAirdropAwards(state.data.resumenActual, evo));
-    renderTierPanel(state.data.resumenActual, evo);
-    renderCharts(evo);
-  });
 
-  document.getElementById('evo-to-select')?.addEventListener('change', (e) => {
-    state.toDate = e.target.value;
-    const evo = computeWeeklyEvolution(
-      state.data.historialSemanal,
-      state.fromDate,
-      state.toDate,
-      state.data.resumenActual
-    );
-    renderEvolutionControls(state.data.snapshots, state.fromDate, state.toDate);
-    renderChickenDinnerBanner(getWeeklyWinGainers(evo), {
-      snapshotKey: `${state.fromDate}_${state.toDate}`,
-      onCelebrate: () => playChickenDinner(),
-    });
-    renderEvolutionTable(evo);
-    renderMobileEvoCards(evo);
-    renderHighlights(computeAirdropAwards(state.data.resumenActual, evo));
-    renderTierPanel(state.data.resumenActual, evo);
-    renderCharts(evo);
-  });
-
-  // Pestañas de métrica en gráficas
-  document.querySelectorAll('[data-chart-metric]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const metric = btn.dataset.chartMetric;
-      if (!metric) return;
-      state.chartMetric = metric;
-      document.querySelectorAll('[data-chart-metric]').forEach((b) => {
-        const active = b.dataset.chartMetric === metric;
-        b.classList.toggle('is-active', active);
-        b.setAttribute('aria-pressed', String(active));
-      });
-      renderCharts();
-    });
-  });
-
-  // Copiar snippet doGet del modal de ayuda (opcional)
-  document.getElementById('reset-demo-btn')?.addEventListener('click', () => {
-    try {
-      window.localStorage.removeItem(CLAN_CONFIG.storageKeys.endpointUrl);
-    } catch {
-      // ignorar
+    const apply = () => {
+      for (const item of keyed) tbody.appendChild(item.row);
+    };
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (!reduceMotion && typeof table.startViewTransition === 'function') {
+      table.startViewTransition(apply);
+    } else {
+      apply();
     }
-    state.data = normalizePayload(FALLBACK_DATA, { isDemoFallback: true });
-    selectDefaultSnapshots(state.data.snapshots);
-    renderAll();
-    document.getElementById('endpoint-dialog')?.close();
-    showToast('Volviste a los datos locales de demostración.', 'info');
+
+    if (status) {
+      status.textContent = `Tabla ordenada por ${button.textContent.trim()}, ${direction === 'ascending' ? 'ascendente' : 'descendente'}.`;
+    }
+  };
+
+  table.addEventListener('command', (event) => {
+    if (event.command === '--sort' && event.source) sortBy(event.source);
   });
+
+  if (!('commandForElement' in HTMLButtonElement.prototype)) {
+    for (const btn of table.tHead.querySelectorAll('button[command="--sort"]')) {
+      btn.addEventListener('click', () => sortBy(btn));
+    }
+  }
 }
-
-/* ==========================================================================
- * Modo Admin oculto (?admin=1 o 5 toques rápidos en el emblema del Hero)
- * ========================================================================== */
 
 function applyAdminVisibility() {
   document.querySelectorAll('[data-admin-only]').forEach((el) => {
@@ -521,32 +560,17 @@ function applyAdminVisibility() {
 function initAdminMode() {
   const params = new URLSearchParams(window.location.search);
   const urlAdmin = params.get('admin');
-
   if (urlAdmin === '1') {
     state.isAdmin = true;
-    try {
-      window.localStorage.setItem(ADMIN_STORAGE_KEY, '1');
-    } catch {
-      // ignorar
-    }
+    try { window.localStorage.setItem(ADMIN_STORAGE_KEY, '1'); } catch {}
   } else if (urlAdmin === '0') {
     state.isAdmin = false;
-    try {
-      window.localStorage.removeItem(ADMIN_STORAGE_KEY);
-    } catch {
-      // ignorar
-    }
+    try { window.localStorage.removeItem(ADMIN_STORAGE_KEY); } catch {}
   } else {
-    try {
-      state.isAdmin = window.localStorage.getItem(ADMIN_STORAGE_KEY) === '1';
-    } catch {
-      state.isAdmin = false;
-    }
+    try { state.isAdmin = window.localStorage.getItem(ADMIN_STORAGE_KEY) === '1'; } catch {}
   }
-
   applyAdminVisibility();
 
-  // Acceso oculto: 5 toques/clics rápidos (< 2.5s) en el emblema del Hero
   const crest = document.getElementById('hero-crest-trigger');
   if (crest) {
     let taps = [];
@@ -558,130 +582,72 @@ function initAdminMode() {
         taps = [];
         state.isAdmin = !state.isAdmin;
         try {
-          if (state.isAdmin) {
-            window.localStorage.setItem(ADMIN_STORAGE_KEY, '1');
-          } else {
-            window.localStorage.removeItem(ADMIN_STORAGE_KEY);
-          }
-        } catch {
-          // ignorar
-        }
+          if (state.isAdmin) window.localStorage.setItem(ADMIN_STORAGE_KEY, '1');
+          else window.localStorage.removeItem(ADMIN_STORAGE_KEY);
+        } catch {}
         applyAdminVisibility();
-        showToast(
-          state.isAdmin ? 'Modo administrador activado.' : 'Modo administrador desactivado.',
-          'info'
-        );
+        showToast(state.isAdmin ? 'Modo administrador activado.' : 'Modo administrador desactivado.', 'info');
       }
     });
   }
 }
 
-/* ==========================================================================
- * Controles de ordenamiento móvil (< 768px)
- * ========================================================================== */
-
-function setupMobileSortControls() {
-  const select = document.getElementById('mobile-sort-select');
-  const dirBtn = document.getElementById('mobile-sort-dir-btn');
-
-  const updateDirLabel = () => {
-    if (!dirBtn) return;
-    const isDesc = state.mobileSortDir === 'desc';
-    dirBtn.setAttribute('aria-pressed', String(!isDesc));
-    dirBtn.textContent = isDesc ? '↓ Mayor' : '↑ Menor';
-  };
-
-  select?.addEventListener('change', () => {
-    state.mobileSortKey = select.value || 'rp';
-    state.mobileSortDir = state.mobileSortKey === 'nickname' ? 'asc' : 'desc';
-    updateDirLabel();
-    renderMobileStatsCards(state.data.resumenActual, state.mobileSortKey, state.mobileSortDir);
-  });
-
-  dirBtn?.addEventListener('click', () => {
-    state.mobileSortDir = state.mobileSortDir === 'desc' ? 'asc' : 'desc';
-    updateDirLabel();
-    renderMobileStatsCards(state.data.resumenActual, state.mobileSortKey, state.mobileSortDir);
-  });
-
-  updateDirLabel();
-}
-
-/* ==========================================================================
- * Resaltado de sección activa en nav superior e inferior
- * ========================================================================== */
-
-function setupActiveNavObserver() {
-  const sectionIds = [
-    'top',
-    'rankings',
-    'divisiones',
-    'duelo',
-    'tabla-completa',
-    'evolucion',
-    'destacados',
-  ];
-  const sections = sectionIds.map((id) => document.getElementById(id)).filter(Boolean);
-  if (sections.length === 0) return;
-
-  const navLinks = [...document.querySelectorAll('.bottom-nav a, .topbar-nav a')];
-  let activeId = '';
-
-  const setActive = (id) => {
-    if (!id || id === activeId) return;
-    activeId = id;
-    const targetHash = `#${id}`;
-    navLinks.forEach((link) => {
-      if (link.getAttribute('href') === targetHash) {
-        link.setAttribute('aria-current', 'location');
-      } else {
-        link.removeAttribute('aria-current');
-      }
-    });
-  };
-
-  const computeActiveSection = () => {
-    const docEl = document.documentElement;
-    if (window.innerHeight + window.scrollY >= docEl.scrollHeight - 48) {
-      return 'destacados';
-    }
-    let current = sections[0].id;
-    for (const sec of sections) {
-      if (sec.getBoundingClientRect().top <= 160) {
-        current = sec.id;
-      }
-    }
-    return current;
-  };
+function setupHolographicTilt() {
+  const allow = window.matchMedia?.('(hover: hover) and (prefers-reduced-motion: no-preference)');
+  if (!allow?.matches) return;
 
   let rafId = null;
-  const syncActive = () => {
+  let lastEvent = null;
+
+  const update = () => {
     rafId = null;
-    setActive(computeActiveSection());
+    if (!lastEvent) return;
+    const card = lastEvent.target.closest?.('.ut-card');
+    if (!card || card.classList.contains('is-flipped')) return;
+    const rect = card.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const px = Math.max(0, Math.min(100, ((lastEvent.clientX - rect.left) / rect.width) * 100));
+    const py = Math.max(0, Math.min(100, ((lastEvent.clientY - rect.top) / rect.height) * 100));
+    card.style.setProperty('--px', `${px.toFixed(1)}%`);
+    card.style.setProperty('--py', `${py.toFixed(1)}%`);
   };
 
-  const onScroll = () => {
-    if (rafId !== null) return;
-    rafId = window.requestAnimationFrame(syncActive);
-  };
-
-  window.addEventListener('scroll', onScroll, { passive: true });
-  document.addEventListener('scrollend', syncActive, { passive: true });
-  window.addEventListener('resize', onScroll, { passive: true });
-  window.addEventListener('hashchange', () => {
-    const hashId = window.location.hash.replace(/^#/, '');
-    if (sectionIds.includes(hashId)) {
-      setActive(hashId);
-    } else {
-      syncActive();
-    }
-  });
-
-  syncActive();
+  document.addEventListener('pointermove', (e) => {
+    if (!e.target.closest?.('.ut-card')) return;
+    lastEvent = e;
+    if (rafId === null) rafId = window.requestAnimationFrame(update);
+  }, { passive: true });
 }
 
-function setupInteractiveFeatures() {
-  // 1. Botón de sonido opcional (apagado por defecto)
+/* ==========================================================================
+ * Eventos delegados e interacciones
+ * ========================================================================== */
+
+async function copyNewsToClipboard() {
+  const text = state.lastNews?.whatsappText;
+  if (!text) return;
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast('Resumen MANCOSQUAD NEWS copiado para WhatsApp.', 'success');
+  } catch {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand('copy');
+      showToast('Resumen copiado para WhatsApp.', 'success');
+    } catch {
+      showToast('No se pudo copiar automáticamente.', 'error');
+    }
+    ta.remove();
+  }
+}
+
+function setupEvents() {
+  // Sonido opcional
   const soundBtn = document.getElementById('sound-toggle-btn');
   const syncSoundUi = () => {
     if (!soundBtn) return;
@@ -699,53 +665,226 @@ function setupInteractiveFeatures() {
   });
   syncSoundUi();
 
-  // 2. Pestañas del Podio Top 3 (KDA / Wins / Daño / RP)
-  document.querySelectorAll('[data-podium-metric]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const metric = btn.dataset.podiumMetric;
-      if (!metric) return;
-      state.podiumMetric = metric;
-      document.querySelectorAll('[data-podium-metric]').forEach((b) => {
-        const active = b.dataset.podiumMetric === metric;
-        b.classList.toggle('is-active', active);
-        b.setAttribute('aria-selected', String(active));
-      });
-      playTap();
-      renderRankings(state.data.resumenActual, state.podiumMetric);
-    });
+  document.getElementById('refresh-btn')?.addEventListener('click', () => fetchAndApplyLive({ isManual: true }));
+  document.getElementById('dossier-back-btn')?.addEventListener('click', () => router?.goBack());
+
+  // Modales admin
+  document.querySelectorAll('[data-open-endpoint]').forEach((b) => b.addEventListener('click', openEndpointDialog));
+  document.querySelectorAll('[data-open-avatars]').forEach((b) => b.addEventListener('click', openAvatarDialog));
+
+  const endpointForm = document.getElementById('endpoint-form');
+  endpointForm?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const input = document.getElementById('endpoint-url-input');
+    const feedback = document.getElementById('endpoint-feedback');
+    const url = (input?.value || '').trim();
+    if (!url) {
+      try { window.localStorage.removeItem(CLAN_CONFIG.storageKeys.endpointUrl); } catch {}
+      feedback.textContent = 'URL limpiada. Usando respaldo local.';
+      state.data = normalizePayload(FALLBACK_DATA, { isDemoFallback: true });
+      state.statusMode = 'offline';
+      applyPeriodPreset('7d');
+      renderAll();
+      return;
+    }
+    feedback.textContent = 'Probando conexión…';
+    try {
+      const liveData = await fetchClanData(url);
+      try { window.localStorage.setItem(CLAN_CONFIG.storageKeys.endpointUrl, url); } catch {}
+      writeCachedPayload(liveData);
+      state.data = liveData;
+      state.statusMode = 'live';
+      applyPeriodPreset('7d');
+      renderAll();
+      document.getElementById('endpoint-dialog')?.close();
+      showToast('Google Sheet conectado en vivo.', 'success');
+    } catch (err) {
+      feedback.textContent = err?.message || 'Error al conectar.';
+    }
   });
 
-  // 3. Delegación para voltear cartas coleccionables y compartir en WhatsApp
+  document.getElementById('reset-demo-btn')?.addEventListener('click', () => {
+    try { window.localStorage.removeItem(CLAN_CONFIG.storageKeys.endpointUrl); } catch {}
+    state.data = normalizePayload(FALLBACK_DATA, { isDemoFallback: true });
+    state.statusMode = 'offline';
+    applyPeriodPreset('7d');
+    renderAll();
+    document.getElementById('endpoint-dialog')?.close();
+    showToast('Mostrando respaldo local.', 'info');
+  });
+
+  // Sort móvil
+  const mobileSortSelect = document.getElementById('mobile-sort-select');
+  const mobileSortDirBtn = document.getElementById('mobile-sort-dir-btn');
+  const updateDirLabel = () => {
+    if (!mobileSortDirBtn) return;
+    const isDesc = state.mobileSortDir === 'desc';
+    mobileSortDirBtn.setAttribute('aria-pressed', String(!isDesc));
+    mobileSortDirBtn.textContent = isDesc ? '↓ Mayor' : '↑ Menor';
+  };
+  mobileSortSelect?.addEventListener('change', () => {
+    state.mobileSortKey = mobileSortSelect.value || 'rp';
+    state.mobileSortDir = state.mobileSortKey === 'nickname' ? 'asc' : 'desc';
+    updateDirLabel();
+    if (state.data) {
+      renderStatsTableAndProjection(state.data.resumenActual, state.lastEvolution, {
+        mobileSortKey: state.mobileSortKey,
+        mobileSortDir: state.mobileSortDir,
+      });
+    }
+  });
+  mobileSortDirBtn?.addEventListener('click', () => {
+    state.mobileSortDir = state.mobileSortDir === 'desc' ? 'asc' : 'desc';
+    updateDirLabel();
+    if (state.data) {
+      renderStatsTableAndProjection(state.data.resumenActual, state.lastEvolution, {
+        mobileSortKey: state.mobileSortKey,
+        mobileSortDir: state.mobileSortDir,
+      });
+    }
+  });
+
+  // Selectores de evolución manuales
+  document.getElementById('evo-from-select')?.addEventListener('change', (e) => {
+    state.userChangedPeriod = true;
+    state.periodPreset = 'custom';
+    state.fromDate = e.target.value;
+    renderAll();
+  });
+  document.getElementById('evo-to-select')?.addEventListener('change', (e) => {
+    state.userChangedPeriod = true;
+    state.periodPreset = 'custom';
+    state.toDate = e.target.value;
+    renderAll();
+  });
+
+  // Orden cartas UT
+  document.getElementById('card-sort-select')?.addEventListener('change', (e) => {
+    state.cardSort = e.target.value || 'ovr';
+    if (state.data) {
+      renderUltimateCards(state.data.resumenActual, state.lastEvolution, {
+        sortKey: state.cardSort,
+        tierFilter: state.cardTier,
+        mvpGamertag: state.lastAwards?.mvpGamertag,
+      });
+    }
+  });
+
+  // Duelo 1v1
+  document.getElementById('duel-player-a')?.addEventListener('change', (e) => {
+    state.duelA = e.target.value;
+    playTap();
+    renderDuelPart({ recordHistory: true, celebrate: true });
+  });
+  document.getElementById('duel-player-b')?.addEventListener('change', (e) => {
+    state.duelB = e.target.value;
+    playTap();
+    renderDuelPart({ recordHistory: true, celebrate: true });
+  });
+  document.getElementById('duel-swap-btn')?.addEventListener('click', () => {
+    [state.duelA, state.duelB] = [state.duelB, state.duelA];
+    playTap();
+    renderDuelPart({ recordHistory: true, celebrate: false });
+  });
+  document.getElementById('duel-random-btn')?.addEventListener('click', () => {
+    const pool = state.data?.resumenActual || [];
+    if (pool.length < 2) return;
+    const i = Math.floor(Math.random() * pool.length);
+    let j = Math.floor(Math.random() * pool.length);
+    if (j === i) j = (i + 1) % pool.length;
+    state.duelA = pool[i].gamertag;
+    state.duelB = pool[j].gamertag;
+    playTap();
+    renderDuelPart({ recordHistory: true, celebrate: true });
+  });
+  document.getElementById('duel-share-btn')?.addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    const { analysis, commentary } = getDuelObjects();
+    if (!analysis) return;
+    btn.disabled = true;
+    try {
+      const res = await shareDuelCard(analysis, commentary, { lastUpdated: state.data?.lastUpdated });
+      if (res.mode === 'download') showToast(`Duelo guardado (${res.filename}).`, 'success');
+      else if (res.mode === 'share') showToast('¡Duelo listo para compartir!', 'success');
+    } catch (err) {
+      showToast(err?.message || 'No se pudo generar la imagen.', 'error');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+  document.getElementById('duel-history-clear')?.addEventListener('click', () => {
+    state.duelHistory = [];
+    saveDuelHistory([]);
+    renderDuelHistory([], state.data?.resumenActual || []);
+    showToast('Historial de duelos limpiado.', 'info');
+  });
+
+  // Airdrop semanal
+  document.getElementById('airdrop-open-btn')?.addEventListener('click', (e) => {
+    state.airdropOpened = true;
+    saveSessionAirdrop(true);
+    playAirdropOpen();
+    launchCelebrationBurst({ originEl: e.currentTarget, theme: 'airdrop', confettiCount: 74, sparkCount: 46, durationMs: 2600 });
+    renderAwardsView(state.lastAwards, { airdropOpened: true, filter: state.awardFilter });
+  });
+  document.getElementById('airdrop-reset-btn')?.addEventListener('click', () => {
+    state.airdropOpened = false;
+    saveSessionAirdrop(false);
+    playTap();
+    renderAwardsView(state.lastAwards, { airdropOpened: false, filter: state.awardFilter });
+  });
+
+  // Delegación global de clics
   document.addEventListener('click', async (event) => {
+    const profileBtn = event.target.closest('[data-open-profile]');
+    if (profileBtn) {
+      const tag = profileBtn.dataset.openProfile;
+      if (tag) {
+        playTap();
+        router?.navigate({ view: 'jugador', gamertag: tag });
+      }
+      return;
+    }
+
+    const challengeBtn = event.target.closest('[data-challenge-duel]');
+    if (challengeBtn) {
+      const tag = challengeBtn.dataset.challengeDuel;
+      const pool = state.data?.resumenActual || [];
+      if (tag && pool.length >= 2) {
+        state.duelA = tag;
+        if (state.duelB.toLowerCase() === tag.toLowerCase()) {
+          const other = pool.find((p) => p.gamertag.toLowerCase() !== tag.toLowerCase());
+          if (other) state.duelB = other.gamertag;
+        }
+        playTap();
+        renderDuelPart({ recordHistory: true, celebrate: false });
+        router?.navigate({ view: 'duelo' });
+      }
+      return;
+    }
+
     const shareBtn = event.target.closest('[data-share-player]');
     if (shareBtn) {
       event.stopPropagation();
       const tag = shareBtn.dataset.sharePlayer;
-      const player = state.data.resumenActual.find(
-        (p) => p.gamertag.toLowerCase() === String(tag || '').toLowerCase()
-      );
+      const player = state.data?.resumenActual.find((p) => p.gamertag.toLowerCase() === String(tag || '').toLowerCase());
       if (!player) return;
-      const evo = computeWeeklyEvolution(
-        state.data.historialSemanal,
-        state.fromDate,
-        state.toDate,
-        state.data.resumenActual
-      ).find((e) => e.gamertag.toLowerCase() === player.gamertag.toLowerCase());
-
-      playTap();
+      const evo = state.lastEvolution.find((e) => e.gamertag.toLowerCase() === player.gamertag.toLowerCase());
+      const isMvp =
+        Boolean(state.lastAwards?.mvpGamertag) &&
+        state.lastAwards.mvpGamertag.toLowerCase() === player.gamertag.toLowerCase();
       shareBtn.disabled = true;
       try {
         const res = await sharePlayerCard(player, evo, {
           seasonLabel: state.data.seasonLabel,
           lastUpdated: state.data.lastUpdated,
+          isMvp,
+          rating: computePlayerRating(player),
         });
-        if (res.mode === 'download') {
-          showToast(`Tarjeta guardada (${res.filename}). ¡Compártela en WhatsApp!`, 'success');
-        } else if (res.mode === 'share') {
-          showToast('¡Tarjeta lista para compartir!', 'success');
-        }
+        if (res.mode === 'download') showToast(`Carta guardada (${res.filename}).`, 'success');
+        else if (res.mode === 'share') showToast('¡Carta lista para WhatsApp!', 'success');
       } catch (err) {
-        showToast(err?.message || 'No se pudo generar la tarjeta.', 'error');
+        showToast(err?.message || 'No se pudo generar la carta.', 'error');
       } finally {
         shareBtn.disabled = false;
       }
@@ -754,83 +893,191 @@ function setupInteractiveFeatures() {
 
     const flipBtn = event.target.closest('[data-flip-card]');
     if (flipBtn) {
-      const card = flipBtn.closest('.collectible-card');
+      const card = flipBtn.closest('.ut-card');
       if (!card) return;
       const flipped = card.classList.toggle('is-flipped');
-      const front = card.querySelector('.collectible-front');
-      const back = card.querySelector('.collectible-back');
+      const front = card.querySelector('.ut-front');
+      const back = card.querySelector('.ut-back');
       front?.setAttribute('aria-pressed', String(flipped));
       front?.setAttribute('aria-hidden', String(flipped));
       back?.setAttribute('aria-hidden', String(!flipped));
       playFlip();
+      return;
+    }
+
+    const podiumBtn = event.target.closest('[data-podium-metric]');
+    if (podiumBtn && state.data) {
+      state.podiumMetric = podiumBtn.dataset.podiumMetric;
+      document.querySelectorAll('[data-podium-metric]').forEach((b) => {
+        const active = b.dataset.podiumMetric === state.podiumMetric;
+        b.classList.toggle('is-active', active);
+        b.setAttribute('aria-selected', String(active));
+      });
+      playTap();
+      renderRankings(state.data.resumenActual, state.podiumMetric);
+      return;
+    }
+
+    const subTabBtn = event.target.closest('[data-stats-subtab]');
+    if (subTabBtn) {
+      const sub = subTabBtn.dataset.statsSubtab || 'tabla';
+      state.statsSubTab = sub;
+      playTap();
+      router?.navigate({ view: 'stats', subTab: sub });
+      return;
+    }
+
+    const presetBtn = event.target.closest('[data-period-preset]');
+    if (presetBtn && state.data) {
+      state.userChangedPeriod = true;
+      applyPeriodPreset(presetBtn.dataset.periodPreset);
+      playTap();
+      renderAll();
+      return;
+    }
+
+    const chartMetricBtn = event.target.closest('[data-chart-metric]');
+    if (chartMetricBtn) {
+      state.chartMetric = chartMetricBtn.dataset.chartMetric;
+      document.querySelectorAll('[data-chart-metric]').forEach((b) => {
+        const active = b.dataset.chartMetric === state.chartMetric;
+        b.classList.toggle('is-active', active);
+        b.setAttribute('aria-pressed', String(active));
+      });
+      playTap();
+      renderEvolutionPart();
+      return;
+    }
+
+    const profileMetricBtn = event.target.closest('[data-profile-metric]');
+    if (profileMetricBtn) {
+      state.profileMetric = profileMetricBtn.dataset.profileMetric;
+      playTap();
+      renderDossierIfActive();
+      return;
+    }
+
+    const tierBtn = event.target.closest('[data-card-tier]');
+    if (tierBtn && state.data) {
+      state.cardTier = tierBtn.dataset.cardTier || 'all';
+      document.querySelectorAll('[data-card-tier]').forEach((b) => {
+        const active = b.dataset.cardTier === state.cardTier;
+        b.classList.toggle('is-active', active);
+        b.setAttribute('aria-pressed', String(active));
+      });
+      playTap();
+      renderUltimateCards(state.data.resumenActual, state.lastEvolution, {
+        sortKey: state.cardSort,
+        tierFilter: state.cardTier,
+        mvpGamertag: state.lastAwards?.mvpGamertag,
+      });
+      return;
+    }
+
+    const awardFilterBtn = event.target.closest('[data-award-filter]');
+    if (awardFilterBtn) {
+      state.awardFilter = awardFilterBtn.dataset.awardFilter || 'all';
+      playTap();
+      renderAwardsView(state.lastAwards, { airdropOpened: state.airdropOpened, filter: state.awardFilter });
+      return;
+    }
+
+    const histBtn = event.target.closest('[data-duel-history-load]');
+    if (histBtn) {
+      const [a, b] = String(histBtn.dataset.duelHistoryLoad || '').split('|');
+      if (a && b) {
+        state.duelA = a;
+        state.duelB = b;
+        playTap();
+        renderDuelPart({ recordHistory: false, celebrate: false });
+      }
+      return;
+    }
+
+    if (event.target.closest('[data-copy-news]')) {
+      playTap();
+      await copyNewsToClipboard();
+      return;
+    }
+
+    if (event.target.closest('[data-zoom-chart]')) {
+      const dialog = document.getElementById('chart-zoom-dialog');
+      if (dialog) {
+        dialog.showModal();
+        renderZoomChartIfOpen();
+      }
+      return;
+    }
+
+    if (event.target.closest('[data-open-squad-photo]')) {
+      document.getElementById('squad-photo-dialog')?.showModal();
     }
   });
 
-  // 4. Duelo 1 vs 1
-  document.getElementById('duel-player-a')?.addEventListener('change', (e) => {
-    state.duelA = e.target.value;
-    playTap();
-    renderDuelComparison(state.data.resumenActual, state.duelA, state.duelB);
-  });
-
-  document.getElementById('duel-player-b')?.addEventListener('change', (e) => {
-    state.duelB = e.target.value;
-    playTap();
-    renderDuelComparison(state.data.resumenActual, state.duelA, state.duelB);
-  });
-
-  document.getElementById('duel-swap-btn')?.addEventListener('click', () => {
-    const tmp = state.duelA;
-    state.duelA = state.duelB;
-    state.duelB = tmp;
-    playTap();
-    renderDuelControls(state.data.resumenActual, state.duelA, state.duelB);
-    renderDuelComparison(state.data.resumenActual, state.duelA, state.duelB);
-  });
-
-  document.getElementById('duel-random-btn')?.addEventListener('click', () => {
-    const pool = state.data.resumenActual;
-    if (pool.length < 2) return;
-    const idxA = Math.floor(Math.random() * pool.length);
-    let idxB = Math.floor(Math.random() * pool.length);
-    if (idxB === idxA) idxB = (idxA + 1) % pool.length;
-    state.duelA = pool[idxA].gamertag;
-    state.duelB = pool[idxB].gamertag;
-    playTap();
-    renderDuelControls(pool, state.duelA, state.duelB);
-    renderDuelComparison(pool, state.duelA, state.duelB);
-  });
-
-  // 5. Airdrop semanal interactivo
-  document.getElementById('airdrop-open-btn')?.addEventListener('click', (event) => {
-    const btn = event.currentTarget;
-    state.airdropOpened = true;
-    playAirdropOpen();
-    launchCelebrationBurst({ originEl: btn, theme: 'airdrop', confettiCount: 74, sparkCount: 46, durationMs: 2800 });
-    syncAirdropState();
-  });
-
-  document.getElementById('airdrop-reset-btn')?.addEventListener('click', () => {
-    state.airdropOpened = false;
-    playTap();
-    syncAirdropState();
+  // Accesibilidad por teclado en elementos no-<button> con [data-open-profile] (avatares, scatter SVG)
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    const target = event.target.closest?.('[data-open-profile]');
+    if (!target || target.tagName === 'BUTTON' || target.tagName === 'A') return;
+    event.preventDefault();
+    const tag = target.dataset.openProfile;
+    if (tag) {
+      playTap();
+      router?.navigate({ view: 'jugador', gamertag: tag });
+    }
   });
 }
 
-async function init() {
-  selectDefaultSnapshots(state.data.snapshots);
-  initAtmosphere();
-  initAdminMode();
-  setupSortableTable();
-  setupMobileSortControls();
-  setupControls();
-  setupInteractiveFeatures();
-  setupActiveNavObserver();
-  await initGroupPhoto();
-  renderAll();
+/* ==========================================================================
+ * Inicialización
+ * ========================================================================== */
 
-  // Lectura automática al abrir si ya hay un endpoint configurado
-  await loadDataFromEndpoint({ silentIfEmpty: true });
+async function init() {
+  state.airdropOpened = readSessionAirdrop();
+  state.duelHistory = readDuelHistory();
+
+  atmosphere = initAtmosphere();
+  initAdminMode();
+  setupDialogLightDismissFallback();
+  setupSortableTable();
+  setupEvents();
+  setupHolographicTilt();
+  await initGroupPhoto();
+
+  router = initRouter({
+    getRoster: () => state.data?.resumenActual || ROSTER,
+    onRoute: (route) => {
+      state.route = route;
+      if (route.view === 'stats' && route.subTab) {
+        state.statsSubTab = route.subTab;
+      }
+      syncActiveView();
+      if (route.notFound) {
+        showToast('No se encontró ese integrante; regresaste a Inicio.', 'info');
+      }
+      if (state.data) {
+        renderDossierIfActive();
+        if (route.view === 'stats' && state.statsSubTab === 'evolucion') {
+          renderEvolutionPart();
+        }
+      }
+    },
+  });
+
+  // Arranque cache-first sin flash de datos demo
+  const cached = readCachedPayload();
+  if (cached) {
+    state.data = cached;
+    state.statusMode = 'syncing';
+    applyPeriodPreset('7d');
+    renderSkeletons(false);
+    renderAll({ animateInicio: true });
+  } else {
+    state.statusMode = 'loading';
+    renderSkeletons(true);
+  }
+
+  await fetchAndApplyLive({ isManual: false });
 }
 
 init();
