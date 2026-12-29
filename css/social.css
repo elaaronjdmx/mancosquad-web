@@ -1,0 +1,27 @@
+.social-chip { display:grid; min-width:0; gap:5px }
+.social-chip [data-do] { min-width:0; padding:4px 0; font-size:.72rem; min-height:32px; color:#ffdf7c }
+#social-open { width:100%; margin-top:12px }
+#central { background:radial-gradient(ellipse at top right,#203961,transparent 60%),#0b172c; border:1px solid #546887; color:#fff; margin:auto; width:min(94vw,500px); max-height:90dvh; padding:clamp(14px,4vw,24px); border-radius:18px; box-shadow:0 16px 60px #0009 }
+#central::backdrop { background:#020916d9; backdrop-filter:blur(5px) }
+#central form[method=dialog] { float:right }
+#central h2 { font:800 2rem var(--font-display); margin:5px 0 18px }
+#central h3 { margin:16px 0 8px; font-size:1rem; color:#ffda73 }
+#central small { display:block; color:#bdcce4; font-size:.82rem; line-height:1.45 }
+#central [role=status] { color:#ffdd81; font-weight:bold; position:sticky; bottom:0; background:#0b172c }
+#central [role=status]:not(:empty) { margin-top:10px; padding:10px }
+#central-body[inert] { opacity:.65 }
+#clan-login { display:grid; gap:14px; font-weight:600 }
+#clan-login input,#clan-login select { width:100%; display:block; background:#070f21; color:white; border:1px solid #526988; border-radius:9px; padding:10px; font-size:16px; margin-top:5px }
+.social-person,.social-row { display:flex; align-items:center; gap:10px; margin:10px 0 }
+.social-person button,.social-row span { margin-left:auto }
+.social-row,.social-inbox button { color:white; font:inherit; text-align:left; background:#142744; border:1px solid #304364; border-radius:9px; width:100%; padding:6px 10px; cursor:pointer }
+.social-row strong { min-width:28px; text-align:right; color:#ffdc70 }
+.social-row span:not(.avatar) { color:#94dbea; font-size:.8rem }
+.social-row .avatar { margin-left:0 }
+.social-inbox { max-height:25dvh; overflow:auto }
+.social-inbox button { margin-top:6px; padding:12px }
+.social-inbox .new { border-left:4px solid #ffcb46 }
+.social-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:16px 0 }
+.social-grid button { white-space:normal; min-height:56px; padding:6px }
+.social-grid button:first-child { color:#ffbf92; background:#49202c; border-color:#bb5342 }
+#central button:hover:not(:disabled) { border-color:#ffda73 }
