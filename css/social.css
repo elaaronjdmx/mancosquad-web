@@ -25,3 +25,9 @@
 .social-grid button { white-space:normal; min-height:56px; padding:6px }
 .social-grid button:first-child { color:#ffbf92; background:#49202c; border-color:#bb5342 }
 #central button:hover:not(:disabled) { border-color:#ffda73 }
+.social-chip small { color:#ffe098; font-size:.68rem; text-align:center; line-height:1.5 }
+.recognition { color:#ffe098; font-size:.86rem; margin-top:10px }
+#central details { margin:10px 0; padding:10px; background:#142744; border-radius:8px }
+#central details details { background:#0c192e }
+#central summary { cursor:pointer; color:#ffda73 }
+#central .social-inbox p { padding:8px 0; border-bottom:1px solid #304364 }

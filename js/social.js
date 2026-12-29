@@ -24,6 +24,40 @@ export function initSocial() {
   const open = document.querySelector('#social-open');
   const squad = document.querySelector('#hero-squad-showcase');
   let user, data, target, busy = false, last = 0;
+  const awards = ['Manco del pueblo','Guardabosques certificado',null,'Empleado de Mercado Libre',
+    null,'El patrón',null,'El más querido','El más cagapalos'];
+  const date = new Intl.DateTimeFormat('es-MX',{dateStyle:'short',timeStyle:'short',timeZone:'America/Mexico_City'});
+  function weekly(person, compact=false) {
+    const counts = person.received.map((count,i) => ({count,label:reactions[i]}))
+      .filter(item => item.count).sort((a,b) => b.count-a.count);
+    return counts.slice(0,compact ? 3 : 8).map(item =>
+      (compact ? item.label.split(' ')[0] : item.label) + ' ' + item.count).join(' · ');
+  }
+  function activity() {
+    if (!data.wall) return '';
+    const prizes = awards.map((title,i) => {
+      if (!title) return '';
+      const score = p => i === 8 ? p.sent : p.received[i];
+      const max = Math.max(...data.people.map(score));
+      if (!max) return '';
+      const winners = data.people.filter(p => score(p) === max).map(p => nameOf(p.id));
+      return '<p>'+title+' · <b>'+winners.join(', ')+' ('+max+')</b></p>';
+    }).join('');
+    const log = data.people[0].times ? `<details><summary>Registro del líder · 7 días</summary>
+      <small>Hora de Ciudad de México · Promedio entre entradas</small>
+      ${data.people.map(p => {
+        const times = p.times;
+        const gap = Math.round((times.at(-1)-times[0])/(times.length-1));
+        const average = times.length > 1 ? ' · cada '+Math.floor(gap/60)+' h '+gap%60+' min' : '';
+        return `<details><summary>${nameOf(p.id)} · ${times.length} visitas${average}</summary>
+          <small>${times.slice().reverse().map(t=>date.format(t*60000)).join('<br>') || 'Sin visitas'}</small></details>`;
+      }).join('')}</details>` : '';
+    return `${log}<h3>📢 Muro del clan</h3>
+      <div class="social-inbox">${data.wall.map(x=>`<p><b>${nameOf(x.from)} → ${nameOf(x.to)}</b>
+        <small>${reactions[x.kind]} · ${elapsed(x.at)}</small></p>`).join('') || 'Todavía no hay reacciones compartidas.'}</div>
+      <h3>🏆 Premios de esta semana</h3><small>Desde el lunes · Hora de Ciudad de México</small>
+      ${prizes || 'Todavía sin ganadores.'}`;
+  }
   try { user = JSON.parse(localStorage.getItem(key)); } catch {}
   function store(value) {
     user = value;
@@ -45,13 +79,34 @@ export function initSocial() {
     });
     for (const btn of squad.querySelectorAll('[data-do]')) {
       const id = btn.dataset.do;
+      const person = data?.people.find(p => p.id === id);
+      const summary = person?.received ? weekly(person,true) : '';
+      let badge = btn.parentElement.querySelector('small');
+      if (!badge) {
+        badge = document.createElement('small');
+        btn.after(badge);
+      }
+      badge.textContent = summary;
+      badge.hidden = !summary;
       btn.textContent = id === user?.id ? '🔔 Yo' : '⚡ Dar';
       btn.setAttribute('aria-label', id === user?.id ? 'Mis avisos' : 'Reaccionar a ' + nameOf(id));
     }
     const count = data?.inbox.filter(x => x.at > data.read).length || 0;
+    const profile = document.querySelector('#dossier-content .dossier-identity');
+    if (profile) {
+      profile.querySelector('.recognition')?.remove();
+      const member = data?.people.find(p => p.id.toLowerCase() === location.hash.split('/')[1]?.toLowerCase());
+      if (member?.received) {
+        const panel = document.createElement('p');
+        panel.className = 'recognition';
+        panel.textContent = 'Reconocimientos de la semana · '+(weekly(member) || 'Aún sin reacciones');
+        profile.append(panel);
+      }
+    }
     open.textContent = user ? '🔔 ' + nameOf(user.id) + ' · ' + (count ? count + ' sin leer' : 'Central del clan') : '🔔 Central del clan · Entrar';
   }
   new MutationObserver(decorate).observe(squad, {childList:true});
+  new MutationObserver(decorate).observe(document.querySelector('#dossier-content'), {childList:true});
   decorate();
 
   function elapsed(at) {
@@ -65,7 +120,7 @@ export function initSocial() {
         <label>¿Qué manco eres?<select name="id" required><option value="">Elige tu jugador</option>${ROSTER.map(m => '<option value="'+m.gamertag+'">'+m.nickname+'</option>').join('')}</select></label>
         <label>PIN personal · 4 dígitos<input required name="pin" inputmode="numeric" type="password" pattern="[0-9]{4}" maxlength="4" autocomplete="off"></label>
         <label>Código privado · solo la primera vez<input name="code" autocomplete="off" type="password" maxlength="64" placeholder="Pídeselo a Aarón"></label>
-        <small>La primera vez, elige un PIN nuevo. Al entrar, el clan verá tu última actividad y visitas de 7 días. Se recuerda la sesión hasta 30 días en este navegador. Puedes seguir viendo estadísticas sin entrar.</small>
+        <small>El clan verá tu última actividad y el total de visitas de 7 días. Aarón verá las horas de entrada. La sesión dura hasta 30 días. Puedes consultar estadísticas como visitante.</small>
         <button class="btn btn--primary">Entrar${target ? ' para reaccionar a '+nameOf(target) : ' al clan'}</button></form>`;
       return;
     }
@@ -76,7 +131,7 @@ export function initSocial() {
     }
     if (target) {
       body.innerHTML = `<div class="social-person">${renderAvatarHtml(target,{size:'md'})}<strong>${nameOf(user.id)} → ${nameOf(target)}</strong></div>
-        <small>Tu compa verá tu nombre. Toca una reacción para enviarla.</small>
+        <small>Todos los integrantes con sesión verán tu nombre y la reacción en el muro.</small>
         <div class="social-grid">${reactions.map((r,i) => button('send'+i,r)).join('')}</div>
         ${button('home','← Mis avisos')}`;
       return;
@@ -84,6 +139,7 @@ export function initSocial() {
     body.innerHTML = `<div class="social-person">${renderAvatarHtml(user.id,{size:'sm'})}<strong>${nameOf(user.id)}</strong>${button('logout','Salir')}</div>
       <h3>Mis avisos</h3>${data.inbox.some(x=>x.at>data.read) ? button('read','Marcar como leídos') : ''}
       <div class="social-inbox">${data.inbox.map(x=>`<button data-do="${x.from}" class="${x.at>data.read?'new':''}"><b>${nameOf(x.from)}</b> · ${reactions[x.kind]} <small>${elapsed(x.at)} · Responder ↩</small></button>`).join('') || '<small>Nadie te ha mentado la madre. Todavía.</small>'}</div>
+      ${activity()}
       <h3>Inteligencia del clan</h3><small>Última actividad · Visitas en 7 días</small>
       ${data.people.map(p=>`<button class="social-row" data-do="${p.id}" ${p.id===user.id?'disabled':''}>${renderAvatarHtml(p.id,{size:'sm'})}<b>${nameOf(p.id)}</b><span>${elapsed(p.seen)}</span><strong>${p.visits}</strong></button>`).join('')}
       <small>Ahora = actividad en los últimos 2 min. Una nueva visita tras 30 min de ausencia. Toca a un compa para reaccionar.</small>`;
@@ -109,7 +165,7 @@ export function initSocial() {
       if (result.session) store({id:result.id,token:result.session});
       data = result;
       last = Date.now();
-      if (dialog.open && !(target && action === 'sync' && body.querySelector('.social-grid'))) draw();
+      if (dialog.open && !(action === 'sync' && body.querySelector('.social-grid, details[open]'))) draw();
       if (action === 'react') {
         playTap();
         status.textContent = '✓ Enviado a '+nameOf(to)+' · '+reactions[fields.kind];
@@ -141,7 +197,7 @@ export function initSocial() {
     if (!a) return;
     if (busy) { status.textContent = 'Actualizando… vuelve a tocar en un momento.'; return; }
     status.textContent='';
-    if (a.startsWith('send')) request('react',{target,kind:Number(a.slice(4))});
+    if (a.startsWith('send')) request('react',{target,kind:Number(a.slice(4)),share:true});
     else if (a === 'read') request('read',{through:data.inbox[0].at});
     else if (a === 'logout' || a === 'sync') request(a);
     else { target = a === 'home' ? null : a; draw(); }

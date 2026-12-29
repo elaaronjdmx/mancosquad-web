@@ -56,6 +56,25 @@ test('Avisos privados, destinatario, límites, lectura y siete días móviles',(
   assert.equal(call(a,'sync',{token}).people[0].visits,1);
   assert.equal(call(a,'sync',{token}).people[1].visits,0);
 });
+test('Solo se comparten envíos nuevos y solo el líder recibe horarios',()=>{
+  const {call,login,advance}=setup();
+  const token=login(a);
+  const leader='aaronjdmx';
+  const admin=login(leader);
+  call(a,'react',{token,target:b,kind:0});
+  advance(31);
+  const sent=call(a,'react',{token,target:b,kind:7,share:true});
+  assert.equal(sent.people[0].times,undefined);
+  assert.equal(sent.people[1].received[0],0);
+  assert.equal(sent.people[1].received[7],1);
+  const view=call(leader,'sync',{token:admin});
+  assert.equal(view.wall.length,1);
+  assert.equal(view.wall[0].to,b);
+  assert.equal(view.people[0].times.length,2);
+  advance(7*1440);
+  assert.equal(call(a,'sync',{token}).wall.length,0);
+  assert.equal(call(a,'sync',{token}).people[1].received[7],0);
+});
 test('La Central no abre hojas ni usa servicios externos',()=>{
   assert.doesNotMatch(source,/SpreadsheetApp|UrlFetchApp|DriveApp|ScriptApp/);
 });

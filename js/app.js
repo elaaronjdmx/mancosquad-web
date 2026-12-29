@@ -1127,7 +1127,7 @@ async function init() {
   setupEvents();
   initLeague(state,showToast);
   initCarrilla(state, showToast);
-  import('./social.js').then(m => m.initSocial());
+  import('./social.js?v=37').then(m => m.initSocial());
   setupHolographicTilt();
   await initGroupPhoto();
 

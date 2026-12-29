@@ -32,6 +32,8 @@ function social(req, store, now) {
   const load = name => data[name] ? JSON.parse(data[name]) :
     {visits:[], seen:0, inbox:[], sessions:[], sent:[], read:0};
   const me = load(id);
+  const today = Math.floor((now - 6 * 60 * minute) / day);
+  const monday = today - (today + 3) % 7;
   const save = () => store.setProperty(id, JSON.stringify(me));
   let session;
   if (action === 'login') {
@@ -68,8 +70,16 @@ function social(req, store, now) {
       if (me.sent.length >= 20 || me.sent.some(r => now-r.at < 5000 || (r.target === target && now-r.at < minute))) return {error:'limit'};
       me.sent.push({target,at:now});
       const other = load(target);
-      other.inbox = [{from:id,at:now,kind},...other.inbox].slice(0,30);
-      store.setProperties({[target]:JSON.stringify(other), [id]:JSON.stringify(me)});
+      const shared = req.share === true;
+      other.inbox = [{from:id,at:now,kind,shared},...other.inbox].slice(0,30);
+      if (shared) {
+        // Dos dígitos por envío (destinatario y reacción). Mantiene el total
+        // semanal aunque la bandeja del destinatario supere los 30 avisos.
+        if (me.week !== monday) me.tally = '';
+        me.week = monday;
+        me.tally += String(ids.indexOf(target)) + kind;
+      }
+      data[target] = JSON.stringify(other);
     } else if (action === 'read') {
       me.read = Math.max(me.read, Math.min(now, Number(req.through) || 0));
     } else if (action !== 'sync') return {error:'invalid'};
@@ -78,9 +88,27 @@ function social(req, store, now) {
   me.visits = me.visits.filter(t => now-t*minute < 7*day);
   if (now-me.seen >= 30*minute) me.visits.push(Math.floor(now/minute));
   me.seen = now;
-  save();
-  return {id,session,now,read:me.read,inbox:me.inbox,people:ids.map(name => {
+  if (action === 'react') store.setProperties({[target]:data[target], [id]:JSON.stringify(me)});
+  else save();
+  const wall = [];
+  const people = ids.map(name => {
     const p = name === id ? me : load(name);
-    return {id:name,seen:p.seen,visits:p.visits.filter(t => now-t*minute < 7*day).length};
-  })};
+    const times = p.visits.filter(t => now-t*minute < 7*day);
+    const tally = p.week === monday ? p.tally : '';
+    for (const item of p.inbox) {
+      if (item.shared && now - item.at < 7*day) wall.push({...item,to:name});
+    }
+    return {id:name,seen:p.seen,visits:times.length,
+      times:id === 'aaronjdmx' ? times : undefined,
+      sent:tally.length/2, received:Array(8).fill(0)};
+  });
+  for (const person of people) {
+    const p = person.id === id ? me : load(person.id);
+    if (p.week !== monday) continue;
+    for (let i=0; i<p.tally.length; i+=2) {
+      people[p.tally[i]].received[p.tally[i+1]]++;
+    }
+  }
+  wall.sort((a,b) => b.at-a.at);
+  return {id,session,now,read:me.read,inbox:me.inbox,people,wall:wall.slice(0,30)};
 }
