@@ -5,13 +5,15 @@ const repertorio = {
       "Aarón preguntó «¿dónde quieren caer?». Se agradece que mantenga viva la ilusión de que podemos elegir. 🗳️",
       "Aarón lleva {r} partidas. El resto lleva {r} juntas que pudieron ser un mensaje de Xbox.",
       "Si Aarón pone «hoy no juego», hasta el avión se regresa al hangar. ✈️",
-      "Aarón trae {k} de KDA y el volumen del micro en función de quién tuvo la culpa."
+      "Aarón trae {k} de KDA y el volumen del micro en función de quién tuvo la culpa.",
+      "Aarón, con {b} bajas ya te dicen hacker. ¿También le puedes poner Wi-Fi a la cabeza de Monito? 📡"
     ],
     "fuerte": [
       "Aarón, llevas {w} victorias. Ya puedes soltar el botón de «seguir al líder», cabrón, estamos en el lobby.",
       "«Jueguen sin mí», dijo Aarón. Siete cabrones viendo la pantalla de inicio, a ver quién se atrevía primero.",
       "Aarón sí reconoce sus errores. Ayer dijo «la cagué por hacerles caso». Ni le habíamos hablado, güey.",
-      "Aarón pidió silencio para escuchar pasos. Los únicos pasos eran los de él dando vueltas por el cuarto del pinche coraje."
+      "Aarón pidió silencio para escuchar pasos. Los únicos pasos eran los de él dando vueltas por el cuarto del pinche coraje.",
+      "Aarón, ¿qué pinche hack usas para ver a un güey detrás de tres paredes y no ver que te dejaste al squad atrás?"
     ],
     "nuclear": [
       "Aarón, {b} bajas y ni un pinche «fue mi culpa». ¿Qué chingados hay que matar para que sueltes esa frase, al jefe final de tu ego? 👑",
@@ -21,7 +23,9 @@ const repertorio = {
       "Revisamos las {r} partidas de Aarón. La única vez que aceptó un error fue cuando Xbox le preguntó si quería enviar el pinche informe.",
       "«¡Hagan lo que se les dé la chingada!», gritó Aarón. Nos movimos tres metros. «¿¡A DÓNDE VERGAS VAN!?»",
       "Aarón, cabrón, si tuvieras una baja por cada vez que dices «yo no me enojé», ya te andarían investigando los de PUBG.",
-      "Aarón aventó una granada, rebotó y nos tumbó a los cuatro. ¿Su análisis táctico? «¿Quién fue el pendejo que cerró la puerta?»"
+      "Aarón aventó una granada, rebotó y nos tumbó a los cuatro. ¿Su análisis táctico? «¿Quién fue el pendejo que cerró la puerta?»",
+      "Pinche Aarón, te dicen hacker porque cuando pierdes el duelo te vas directo al código de la página. ¿Qué chingados vas a editar ahora, el acta de defunción? 💻",
+      "Aarón, con {k} de KDA te acusan de usar aimbot. ¡Pásale el pinche programa a Monito, cabrón! Aunque sea para que encuentre el gatillo."
     ]
   },
   "josojaguar96": {

@@ -65,7 +65,7 @@ function social(req, store, now) {
       return {ok:true};
     }
     if (action === 'react') {
-      if (!ids.includes(target) || target === id || !Number.isInteger(kind) || kind < 0 || kind > 7) return {error:'invalid'};
+      if (!ids.includes(target) || target === id || !Number.isInteger(kind) || kind < 0 || kind > 9) return {error:'invalid'};
       me.sent = me.sent.filter(r => now - r.at < 60 * minute);
       if (me.sent.length >= 20 || me.sent.some(r => now-r.at < 5000 || (r.target === target && now-r.at < minute))) return {error:'limit'};
       me.sent.push({target,at:now});
@@ -100,7 +100,7 @@ function social(req, store, now) {
     }
     return {id:name,seen:p.seen,visits:times.length,
       times:id === 'aaronjdmx' ? times : undefined,
-      sent:tally.length/2, received:Array(8).fill(0)};
+      sent:tally.length/2, received:Array(10).fill(0)};
   });
   for (const person of people) {
     const p = person.id === id ? me : load(person.id);

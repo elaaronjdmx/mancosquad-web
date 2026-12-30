@@ -41,7 +41,7 @@ test('Avisos privados, destinatario, límites, lectura y siete días móviles',(
   const token=login(a), tb=login(b);
   const send=(target,kind)=>call(a,'react',{token,target,kind});
   assert.equal(send(a,0).error,'invalid');
-  assert.equal(send(b,8).error,'invalid');
+  assert.equal(send(b,10).error,'invalid');
   assert.equal(send(b,0).inbox.length,0);
   assert.equal(send(b,1).error,'limit');
   const received=call(b,'sync',{token:tb});
@@ -74,6 +74,19 @@ test('Solo se comparten envíos nuevos y solo el líder recibe horarios',()=>{
   advance(7*1440);
   assert.equal(call(a,'sync',{token}).wall.length,0);
   assert.equal(call(a,'sync',{token}).people[1].received[7],0);
+});
+test('Los nuevos premios conservan el conteo de las reacciones anteriores',()=>{
+  const {call,login,advance}=setup();
+  const token=login(a);
+  const recipient=login(b);
+  for (const kind of [7,8,9]) {
+    call(a,'react',{token,target:b,kind,share:true});
+    advance(1);
+  }
+  const view=call(b,'sync',{token:recipient});
+  assert.deepEqual(Array.from(view.people[1].received.slice(7)),[1,1,1]);
+  assert.equal(view.people[0].sent,3);
+  assert.equal(view.wall[0].kind,9);
 });
 test('La Central no abre hojas ni usa servicios externos',()=>{
   assert.doesNotMatch(source,/SpreadsheetApp|UrlFetchApp|DriveApp|ScriptApp/);

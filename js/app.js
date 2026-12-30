@@ -1,4 +1,4 @@
-import { initCarrilla } from './carrilla.js';
+import { initCarrilla } from './carrilla.js?v=371';
 import {initLeague,renderLeague} from './liga.js';
 import {buildLedger} from './ledger.js';
 import {renderFame,renderCareer,periodSummary} from './fame.js';
@@ -1127,7 +1127,7 @@ async function init() {
   setupEvents();
   initLeague(state,showToast);
   initCarrilla(state, showToast);
-  import('./social.js?v=37').then(m => m.initSocial());
+  import('./social.js?v=371').then(m => m.initSocial());
   setupHolographicTilt();
   await initGroupPhoto();
 

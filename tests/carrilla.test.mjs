@@ -9,14 +9,15 @@ test('Carrilla por gamertag: tres niveles y datos dinámicos sin alterar el resu
     const p = Object.freeze({ ...miembro, rounds: 99, wins: 23, kills: 130, kda: 2.39 });
     for (const nivel of ['medio','fuerte','nuclear']) {
       const lista = frases(p, nivel);
-      assert.equal(lista.length, nivel === 'nuclear' ? 8 : 4);
+      const extra = p.gamertag === 'aaronjdmx' ? (nivel === 'nuclear' ? 2 : 1) : 0;
+      assert.equal(lista.length, (nivel === 'nuclear' ? 8 : 4) + extra);
       for (const s of lista) {
         assert.doesNotMatch(s, /undefined|NaN|[{}]/);
         todas.add(s);
       }
     }
   }
-  assert.equal(todas.size, 112);
+  assert.equal(todas.size, 116);
   assert.match(frases({gamertag:'AaronJDMX',kda:2.39,rounds:99},'medio').join(' '), /2\.39/);
 });
 

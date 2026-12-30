@@ -4,7 +4,8 @@ import { playTap } from './sound.js';
 
 const endpoint = 'https://script.google.com/macros/s/AKfycbymqH-782_SjqvJXcALgqgKXc25PwUBkfKneHe_p-3TVxJnbHnAc6_CCP5taDD-z02XDg/exec';
 const reactions = ['🖕 ¡Pinche manco!', '🌳 Campero de mierda', '🐀 Pinche rata', '📦 Lootero compulsivo',
-  '🐔 Cárgame, papito', '👑 Respeto, cabrón', '🍺 ¿Hoy se juega o qué?', '❤️ Te extraño, cabrón'];
+  '🐔 Cárgame, papito', '👑 Respeto, cabrón', '🍺 ¿Hoy se juega o qué?', '❤️ Te extraño, cabrón',
+  '💻 El más hacker', '📡 El más desconectado'];
 const key = 'ms.social.v1';
 const nameOf = id => ROSTER.find(m => m.gamertag === id)?.nickname || 'Clan';
 const button = (action, label) => `<button type="button" data-do="${action}" class="btn btn--secondary btn--sm">${label}</button>`;
@@ -25,7 +26,7 @@ export function initSocial() {
   const squad = document.querySelector('#hero-squad-showcase');
   let user, data, target, busy = false, last = 0;
   const awards = ['Manco del pueblo','Guardabosques certificado',null,'Empleado de Mercado Libre',
-    null,'El patrón',null,'El más querido','El más cagapalos'];
+    null,'El patrón',null,'El más querido','El más hacker','El más desconectado','El más cagapalos'];
   const date = new Intl.DateTimeFormat('es-MX',{dateStyle:'short',timeStyle:'short',timeZone:'America/Mexico_City'});
   function weekly(person, compact=false) {
     const counts = person.received.map((count,i) => ({count,label:reactions[i]}))
@@ -37,7 +38,7 @@ export function initSocial() {
     if (!data.wall) return '';
     const prizes = awards.map((title,i) => {
       if (!title) return '';
-      const score = p => i === 8 ? p.sent : p.received[i];
+      const score = p => i === reactions.length ? p.sent : p.received[i];
       const max = Math.max(...data.people.map(score));
       if (!max) return '';
       const winners = data.people.filter(p => score(p) === max).map(p => nameOf(p.id));
