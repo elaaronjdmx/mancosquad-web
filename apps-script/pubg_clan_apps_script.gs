@@ -2,7 +2,7 @@
  * PUBG Xbox Clan Ranked Stats - Google Apps Script (MANCOSQUAD)
  *
  * Automatiza dos pestañas en Google Sheets:
- *   1. "Resumen Actual"     -> Tabla al día (cada 2 h en Opción 2, o manual).
+ *   1. "Resumen Actual"     -> Tabla al día (cada hora en Opción 2, o manual).
  *   2. "Historial Semanal"  -> Agrega una foto con fecha diario a las 4:00 AM
  *                              (solo si cambió la fecha y hubo partidas o RP nuevos).
  *
@@ -31,7 +31,7 @@ const PUBG_CONFIG = {
   TRIGGER_HANDLER: 'actualizarEstadisticasClan',
   SUMMARY_TRIGGER_HANDLER: 'actualizarSoloResumen',
   DAILY_HOUR: 4, // 4:00 AM diario (zona horaria de la hoja de cálculo)
-  SUMMARY_INTERVAL_HOURS: 2, // Opción 2: refresco frecuente de "Resumen Actual"
+  SUMMARY_INTERVAL_HOURS: 1, // Opción 2: refresco frecuente de "Resumen Actual"
   MONDAY_HOUR: 8, // 8:00 AM semanal (respaldo)
   PLAYERS: [
     'Carlosgtzmx',
@@ -55,7 +55,7 @@ function onOpen() {
     .addItem('2. Actualizar ahora (Resumen + Historial)', 'actualizarEstadisticasClan')
     .addItem('Actualizar solo Resumen Actual', 'actualizarSoloResumen')
     .addSeparator()
-    .addItem('3. Activar Opción 2 (Resumen c/2h + Historial 4 AM)', 'instalarTriggersOpcion2')
+    .addItem('3. Activar Opción 2 (Resumen c/1h + Historial 4 AM)', 'instalarTriggersOpcion2')
     .addItem('Activar solo diario (4:00 AM)', 'instalarTriggerDiario')
     .addItem('Activar automático semanal (lunes 8:00 AM)', 'instalarTriggerLunes')
     .addItem('Desactivar automáticos', 'eliminarTriggersAutomaticos')
@@ -98,7 +98,7 @@ function configurarApiKey() {
 
 /**
  * Opción 2: instala DOS activadores automáticos:
- *   1. "Resumen Actual" cada 2 horas (sin tocar el historial).
+ *   1. "Resumen Actual" cada hora (sin tocar el historial).
  *   2. "Resumen Actual" + "Historial Semanal" todos los días a las 4:00 AM
  *      (solo agrega corte si cambió la fecha y hubo partidas o RP nuevos).
  */
@@ -209,7 +209,51 @@ function actualizarSoloResumen() {
   ejecutarActualizacion_(false);
 }
 
-function ejecutarActualizacion_(appendHistory) {
+// Actualización privada desde la Central. Las consultas públicas siguen en doGet.
+function doPost(e) {
+  const reply = data => buildJsonOutput_(data, '');
+  try {
+    if (!e.postData || e.postData.contents.length > 400) return reply({error:'auth'});
+    const input = JSON.parse(e.postData.contents);
+    if (input.action !== 'refresh' || !PUBG_CONFIG.PLAYERS.includes(input.id) ||
+        typeof input.token !== 'string' || !/^[a-f0-9-]{72}$/i.test(input.token)) {
+      return reply({error:'auth'});
+    }
+    const session = UrlFetchApp.fetch('https://script.google.com/macros/s/AKfycbymqH-782_SjqvJXcALgqgKXc25PwUBkfKneHe_p-3TVxJnbHnAc6_CCP5taDD-z02XDg/exec', {
+      method:'post', contentType:'text/plain',
+      payload:JSON.stringify({action:'sync', id:input.id, token:input.token})
+    });
+    const member = JSON.parse(session.getContentText());
+    if (member.error || member.id !== input.id || !Array.isArray(member.people)) {
+      return reply({error:'auth'});
+    }
+    return reply(ejecutarActualizacion_(false, true));
+  } catch (_) {
+    return reply({error:'unavailable'});
+  }
+}
+
+function ejecutarActualizacion_(appendHistory, manual = false) {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(manual ? 0 : 30000)) {
+    if (manual) return {error:'busy'};
+    throw new Error('Otra actualización está en curso.');
+  }
+  try {
+    const props = PropertiesService.getScriptProperties();
+    const previous = Number(props.getProperty('PUBG_LAST_ATTEMPT') || 0);
+    const remaining = 300000 - (Date.now() - previous);
+    if (manual && remaining > 0) return {error:'wait', seconds:Math.ceil(remaining/1000)};
+    props.setProperty('PUBG_LAST_ATTEMPT', String(Date.now()));
+    actualizarDatosPubg_(appendHistory);
+    SpreadsheetApp.flush();
+    return {ok:true};
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function actualizarDatosPubg_(appendHistory) {
   const apiKey = PropertiesService.getScriptProperties().getProperty('PUBG_API_KEY');
   if (!apiKey) {
     throw new Error(
@@ -251,6 +295,9 @@ function ejecutarActualizacion_(appendHistory) {
     return parseRankedStats_(gamertag, rankedPayload);
   });
 
+  if (rows.some(row => row.rank === 'No encontrado' || row.rank === 'Sin datos')) {
+    throw new Error('PUBG devolvió datos incompletos. Se conserva el resumen anterior.');
+  }
   // Ordenar el Resumen Actual por RP descendente (tabla de posiciones del clan)
   const summaryRows = rows.slice().sort((a, b) => b.rp - a.rp);
 
@@ -398,8 +445,7 @@ function writeSummarySheet_(ss, seasonId, timestampStr, rows) {
   if (!sheet) {
     sheet = ss.insertSheet(PUBG_CONFIG.SUMMARY_SHEET);
   }
-  sheet.clearContents();
-  sheet.clearFormats();
+  // Mantener visible el último resumen mientras se escribe el nuevo.
 
   // Encabezado informativo
   sheet.getRange('A1').setValue(`PUBG Xbox Ranked Clan - Temporada: ${seasonId}`);

@@ -1,4 +1,4 @@
-import { ROSTER } from './config.js';
+import { ROSTER, CLAN_CONFIG } from './config.js';
 import { renderAvatarHtml } from './avatars.js';
 import { playTap } from './sound.js';
 
@@ -18,7 +18,7 @@ const errors = {
   busy: 'Central sin conexión. Intenta de nuevo en un momento.'
 };
 
-export function initSocial() {
+export function initSocial(refreshStats) {
   const dialog = document.querySelector('#central');
   const body = dialog.querySelector('#central-body');
   const status = dialog.querySelector('[role=status]');
@@ -138,12 +138,43 @@ export function initSocial() {
       return;
     }
     body.innerHTML = `<div class="social-person">${renderAvatarHtml(user.id,{size:'sm'})}<strong>${nameOf(user.id)}</strong>${button('logout','Salir')}</div>
+      ${button('pubg','🔄 Actualizar desde PUBG')}
+      <small>Ranked Squad TPP · Una consulta cada 5 min para todo el clan.</small>
       <h3>Mis avisos</h3>${data.inbox.some(x=>x.at>data.read) ? button('read','Marcar como leídos') : ''}
       <div class="social-inbox">${data.inbox.map(x=>`<button data-do="${x.from}" class="${x.at>data.read?'new':''}"><b>${nameOf(x.from)}</b> · ${reactions[x.kind]} <small>${elapsed(x.at)} · Responder ↩</small></button>`).join('') || '<small>Nadie te ha mentado la madre. Todavía.</small>'}</div>
       ${activity()}
       <h3>Inteligencia del clan</h3><small>Última actividad · Visitas en 7 días</small>
       ${data.people.map(p=>`<button class="social-row" data-do="${p.id}" ${p.id===user.id?'disabled':''}>${renderAvatarHtml(p.id,{size:'sm'})}<b>${nameOf(p.id)}</b><span>${elapsed(p.seen)}</span><strong>${p.visits}</strong></button>`).join('')}
       <small>Ahora = actividad en los últimos 2 min. Una nueva visita tras 30 min de ausencia. Toca a un compa para reaccionar.</small>`;
+  }
+  async function updatePubg() {
+    busy = true;
+    body.inert = true;
+    status.textContent = 'Consultando las clasificatorias de PUBG…';
+    try {
+      const response = await fetch(CLAN_CONFIG.appsScriptUrl, {
+        method:'POST', credentials:'omit', referrerPolicy:'no-referrer',
+        body:JSON.stringify({...user,action:'refresh'}), signal:AbortSignal.timeout(90000)
+      });
+      const result = await response.json();
+      if (result.error === 'auth') {
+        status.textContent = 'Vuelve a entrar a la Central para actualizar.';
+      } else if (result.ok || result.error === 'wait' || result.error === 'busy') {
+        const loaded = await refreshStats();
+        const time = document.querySelector('#hero-updated').textContent;
+        const message = result.ok ? '✓ PUBG actualizado' : result.error === 'busy'
+          ? 'Ya hay una consulta en curso. Revisa en un momento.'
+          : 'Espera ' + result.seconds + ' s para otra consulta.';
+        status.textContent = message + (loaded ? ' · Resumen ' + time : ' · Vuelve a cargar la página.');
+      } else {
+        status.textContent = 'PUBG no respondió. Intenta de nuevo en 5 min.';
+      }
+    } catch {
+      status.textContent = 'No se pudo confirmar la consulta. Revisa el resumen con 🔄 en Inicio.';
+    } finally {
+      busy = false;
+      body.inert = false;
+    }
   }
   async function request(action, fields={}) {
     if (busy) return;
@@ -198,7 +229,8 @@ export function initSocial() {
     if (!a) return;
     if (busy) { status.textContent = 'Actualizando… vuelve a tocar en un momento.'; return; }
     status.textContent='';
-    if (a.startsWith('send')) request('react',{target,kind:Number(a.slice(4)),share:true});
+    if (a === 'pubg') updatePubg();
+    else if (a.startsWith('send')) request('react',{target,kind:Number(a.slice(4)),share:true});
     else if (a === 'read') request('read',{through:data.inbox[0].at});
     else if (a === 'logout' || a === 'sync') request(a);
     else { target = a === 'home' ? null : a; draw(); }
