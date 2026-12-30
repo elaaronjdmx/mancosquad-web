@@ -15,7 +15,10 @@ const tracks = [
   { file: 'nino-del-kar', title: 'Niño del Kar', duration: '2:01' },
   { file: 'compa-joso', title: 'Compa Joso', duration: '2:22' },
   { file: 'bubu-en-la-finikera', title: 'Bubu en la Finikera', duration: '2:23' },
-  { file: 'manca-navidad', title: 'Manca Navidad', duration: '3:08' }
+  { file: 'manca-navidad', title: 'Manca Navidad', duration: '3:08' },
+  { file: 'pelavakas-se-fue-del-squad', title: 'Pelavakas se fue del squad', duration: '2:20' },
+  { file: 'compa-nady3-en-el-bar', title: 'Compa Nady3 en el Bar', duration: '3:24' },
+  { file: 'fornaite', title: 'Fornaite', duration: '1:51' }
 ];
 let current = 0;
 let random = preference('ms.music.shuffle') === '1';
