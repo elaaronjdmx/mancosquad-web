@@ -9,6 +9,18 @@ const elapsed = document.getElementById('music-elapsed');
 const length = document.getElementById('music-length');
 const level = document.getElementById('music-level');
 const player = play.closest('.music-player');
+const main = document.getElementById('music-main');
+const shuffle = document.getElementById('music-shuffle');
+const tracks = [
+  { file: 'nino-del-kar', title: 'Niño del Kar', duration: '2:01' },
+  { file: 'compa-joso', title: 'Compa Joso', duration: '2:22' },
+  { file: 'bubu-en-la-finikera', title: 'Bubu en la Finikera', duration: '2:23' },
+  { file: 'manca-navidad', title: 'Manca Navidad', duration: '3:08' }
+];
+let current = 0;
+let random = preference('ms.music.shuffle') === '1';
+let remaining = [];
+const history = [];
 
 function preference(key, value) {
   try {
@@ -77,9 +89,11 @@ position.oninput = () => { audio.currentTime = Number(position.value); };
 function renderPlayback() {
   const playing = !audio.paused;
   player.classList.toggle('is-playing', playing);
-  play.textContent = playing ? 'Ⅱ' : '▶';
-  play.title = (playing ? 'Pausar' : 'Reproducir') + ' Niño del Kar';
-  play.setAttribute('aria-label', play.title);
+  for (const control of [play, main]) {
+    control.textContent = playing ? 'Ⅱ' : '▶';
+    control.title = (playing ? 'Pausar' : 'Reproducir') + ' ' + tracks[current].title;
+    control.setAttribute('aria-label', control.title);
+  }
 }
 audio.onplay = renderPlayback;
 audio.onpause = renderPlayback;
@@ -97,7 +111,7 @@ async function start() {
   }
 }
 
-play.onclick = () => {
+play.onclick = main.onclick = () => {
   if (!audio.paused) {
     audio.pause();
     preference('ms.music.play', '0');
@@ -107,5 +121,63 @@ play.onclick = () => {
   }
 };
 
+const list = document.getElementById('music-list');
+const buttons = tracks.map((track, index) => {
+  const item = document.createElement('li');
+  const choice = document.createElement('button');
+  choice.type = 'button';
+  choice.innerHTML = '<span>' + track.title + '</span><small>' + track.duration + '</small>';
+  choice.onclick = () => selectTrack(index);
+  item.append(choice);
+  list.append(item);
+  return choice;
+});
+
+function selectTrack(index, autoplay = true, remember = true) {
+  if (remember && current !== index) {
+    history.push(current);
+    if (history.length > 50) history.shift();
+  }
+  current = index;
+  remaining = remaining.filter(i => i !== index);
+  const track = tracks[current];
+  preference('ms.music.track', track.file);
+  document.querySelector('.music-title').textContent = track.title;
+  document.getElementById('music-name').textContent = track.title;
+  details.setAttribute('aria-label', 'Controles de ' + track.title);
+  buttons.forEach((button, i) => button.setAttribute('aria-current', String(i === index)));
+  position.disabled = true;
+  position.value = 0;
+  elapsed.textContent = '0:00';
+  length.textContent = track.duration;
+  status.textContent = '';
+  audio.src = 'assets/music/' + track.file + '.mp3';
+  renderPlayback();
+  if (autoplay) {
+    preference('ms.music.play', '1');
+    start();
+  }
+}
+
+function nextTrack() {
+  if (!random) return selectTrack((current + 1) % tracks.length);
+  if (!remaining.length) remaining = tracks.map((_, i) => i).filter(i => i !== current);
+  selectTrack(remaining[Math.floor(Math.random() * remaining.length)]);
+}
+audio.onended = nextTrack;
+document.getElementById('music-next').onclick = nextTrack;
+document.getElementById('music-prev').onclick = () => {
+  selectTrack(history.pop() ?? (current + tracks.length - 1) % tracks.length, true, false);
+};
+shuffle.setAttribute('aria-pressed', String(random));
+shuffle.onclick = () => {
+  random = !random;
+  remaining = [];
+  shuffle.setAttribute('aria-pressed', String(random));
+  preference('ms.music.shuffle', random ? '1' : '0');
+};
+
+const saved = tracks.findIndex(track => track.file === preference('ms.music.track'));
+selectTrack(Math.max(saved, 0), false);
 // Si el navegador bloquea la reproducción automática, el botón sigue disponible.
 if (preference('ms.music.play') !== '0') start();
