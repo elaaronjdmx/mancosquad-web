@@ -22,6 +22,7 @@
     <link rel="stylesheet" href="css/battle.css" />
     <link rel="stylesheet" href="css/carrilla.css" />
     <link rel="stylesheet" href="css/social.css?v=37" />
+    <link rel="stylesheet" href="css/player.css" />
     <link rel="icon" type="image/png" href="assets/mancosquad-logo.png" />
   </head>
   <body>
@@ -77,6 +78,26 @@
         </nav>
 
         <div class="topbar-actions">
+          <div class="music-player" role="group" aria-label="Música de fondo">
+            <audio id="music-track" preload="none" loop src="assets/music/nino-del-kar.mp3"></audio>
+            <button type="button" id="music-play" aria-label="Reproducir Niño del Kar" title="Reproducir Niño del Kar">▶</button>
+            <button type="button" id="music-details" aria-expanded="false" aria-controls="music-panel" aria-label="Controles de Niño del Kar">
+              <span class="music-title">Niño del Kar</span><span aria-hidden="true">⌄</span>
+            </button>
+            <div id="music-panel" hidden>
+              <div class="music-heading">
+                <strong>Niño del Kar</strong>
+                <button type="button" id="music-close" aria-label="Cerrar reproductor">✕</button>
+              </div>
+              <input type="range" id="music-position" aria-label="Posición de la canción" min="0" max="0" step="0.1" value="0" disabled />
+              <div class="music-time"><span id="music-elapsed">0:00</span><span id="music-length">—</span></div>
+              <label class="music-volume">Volumen
+                <input type="range" id="music-volume" min="0" max="100" value="18" />
+                <span id="music-level">18%</span>
+              </label>
+              <small id="music-status" role="status"></small>
+            </div>
+          </div>
           <button
             type="button"
             class="btn btn--ghost btn--sm sound-toggle-btn"
@@ -829,6 +850,7 @@
     </dialog>
 
     <dialog id="central" aria-labelledby="central-title"><form method="dialog"><button aria-label="Cerrar" class="btn btn--ghost">✕</button></form><p class="section-eyebrow">MANCOSQUAD · Canal privado</p><h2 id="central-title">Central del clan</h2><div id="central-body"></div><p role="status"></p></dialog>
+    <script type="module" src="js/player.js"></script>
     <script type="module" src="js/app.js?v=pubg1"></script>
     <dialog id="carrilla" aria-labelledby="carrilla-title">
       <form method="dialog"><button class="btn btn--ghost" aria-label="Cerrar">✕</button></form>
