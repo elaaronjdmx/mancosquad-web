@@ -28,11 +28,16 @@ const PUBG_CONFIG = {
   FALLBACK_MODE: 'squad-tpp',
   SUMMARY_SHEET: 'Resumen Actual',
   HISTORY_SHEET: 'Historial Semanal',
+  MATCHES_SHEET: 'Partidas',
   TRIGGER_HANDLER: 'actualizarEstadisticasClan',
   SUMMARY_TRIGGER_HANDLER: 'actualizarSoloResumen',
   DAILY_HOUR: 4, // 4:00 AM diario (zona horaria de la hoja de cálculo)
   SUMMARY_INTERVAL_HOURS: 1, // Opción 2: refresco frecuente de "Resumen Actual"
   MONDAY_HOUR: 8, // 8:00 AM semanal (respaldo)
+  MAX_MATCH_SCAN_PER_PLAYER: 15,
+  MAX_NEW_MATCHES_PER_RUN: 12,
+  MAX_NEW_MATCHES_MANUAL: 6,
+  MAX_MATCH_ROWS_IN_API: 400,
   PLAYERS: [
     'Carlosgtzmx',
     'MickMars01',
@@ -54,6 +59,7 @@ function onOpen() {
     .addSeparator()
     .addItem('2. Actualizar ahora (Resumen + Historial)', 'actualizarEstadisticasClan')
     .addItem('Actualizar solo Resumen Actual', 'actualizarSoloResumen')
+    .addItem('Actualizar partidas recientes (Fase 2)', 'actualizarPartidasRecientes')
     .addSeparator()
     .addItem('3. Activar Opción 2 (Resumen c/1h + Historial 4 AM)', 'instalarTriggersOpcion2')
     .addItem('Activar solo diario (4:00 AM)', 'instalarTriggerDiario')
@@ -209,6 +215,36 @@ function actualizarSoloResumen() {
   ejecutarActualizacion_(false);
 }
 
+/**
+ * Sincroniza únicamente la pestaña "Partidas" (Fase 2: quién jugó junto, mapas, AIM, Paracaidista).
+ */
+function actualizarPartidasRecientes() {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) {
+    safeUiAlert_('Ya hay otra actualización en curso. Intenta de nuevo en un momento.');
+    return;
+  }
+  try {
+    const apiKey = PropertiesService.getScriptProperties().getProperty('PUBG_API_KEY');
+    if (!apiKey) {
+      throw new Error('Falta PUBG_API_KEY. Ve al menú "PUBG Clan > 1. Configurar API Key" primero.');
+    }
+    const ss = getTargetSpreadsheet_();
+    const batch = fetchPlayersBatchWithMatches_(apiKey, PUBG_CONFIG.PLAYERS);
+    const result = syncMatchesSheet_(ss, apiKey, batch, PUBG_CONFIG.MAX_NEW_MATCHES_PER_RUN);
+    SpreadsheetApp.flush();
+    safeUiAlert_(
+      `Partidas sincronizadas (Fase 2)\n\n` +
+        `• Partidas nuevas consultadas: ${result.fetched}\n` +
+        `• Partidas oficiales guardadas: ${result.savedMatches}\n` +
+        `• Filas agregadas: ${result.addedRows}\n` +
+        `• Ya registradas (omitidas): ${result.skippedExisting}`
+    );
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 // Actualización privada desde la Central. Las consultas públicas siguen en doGet.
 function doPost(e) {
   const reply = data => buildJsonOutput_(data, '');
@@ -245,7 +281,7 @@ function ejecutarActualizacion_(appendHistory, manual = false) {
     const remaining = 300000 - (Date.now() - previous);
     if (manual && remaining > 0) return {error:'wait', seconds:Math.ceil(remaining/1000)};
     props.setProperty('PUBG_LAST_ATTEMPT', String(Date.now()));
-    actualizarDatosPubg_(appendHistory);
+    actualizarDatosPubg_(appendHistory, manual);
     SpreadsheetApp.flush();
     return {ok:true};
   } finally {
@@ -253,7 +289,7 @@ function ejecutarActualizacion_(appendHistory, manual = false) {
   }
 }
 
-function actualizarDatosPubg_(appendHistory) {
+function actualizarDatosPubg_(appendHistory, manual = false) {
   const apiKey = PropertiesService.getScriptProperties().getProperty('PUBG_API_KEY');
   if (!apiKey) {
     throw new Error(
@@ -267,8 +303,9 @@ function actualizarDatosPubg_(appendHistory) {
   const timestampStr = Utilities.formatDate(now, tz, 'yyyy-MM-dd HH:mm');
   const dateStr = Utilities.formatDate(now, tz, 'yyyy-MM-dd');
 
-  // 1. Obtener accountIds en lote
-  const playerMap = fetchPlayersBatch_(apiKey, PUBG_CONFIG.PLAYERS);
+  // 1. Obtener accountIds + IDs de partidas recientes en 1 solo lote
+  const playerBatch = fetchPlayersBatchWithMatches_(apiKey, PUBG_CONFIG.PLAYERS);
+  const playerMap = playerBatch.accounts;
 
   // 2. Obtener temporada actual (isCurrentSeason === true)
   const seasonId = fetchCurrentSeason_(apiKey);
@@ -305,6 +342,14 @@ function actualizarDatosPubg_(appendHistory) {
 
   if (appendHistory) {
     appendHistorySheet_(ss, dateStr, seasonId, rows);
+  }
+
+  // 4. Fase 2: cachear partidas nuevas en "Partidas" sin arriesgar Resumen ni Historial
+  try {
+    const maxNew = manual ? PUBG_CONFIG.MAX_NEW_MATCHES_MANUAL : PUBG_CONFIG.MAX_NEW_MATCHES_PER_RUN;
+    syncMatchesSheet_(ss, apiKey, playerBatch, maxNew);
+  } catch (err) {
+    Logger.log(`syncMatchesSheet_ error: ${err && err.message ? err.message : err}`);
   }
 }
 
@@ -346,21 +391,334 @@ function pubgGet_(apiKey, url) {
   throw new Error(`PUBG API excedió reintentos por rate limit en ${url}`);
 }
 
-function fetchPlayersBatch_(apiKey, playerNames) {
+function fetchPlayersBatchWithMatches_(apiKey, playerNames) {
   const encoded = playerNames.map((n) => encodeURIComponent(n)).join(',');
   const url = `https://api.pubg.com/shards/${PUBG_CONFIG.SHARD}/players?filter[playerNames]=${encoded}`;
   const json = pubgGet_(apiKey, url);
 
-  const map = {};
+  const accounts = {};
+  const recentMatchesByPlayer = {};
+  const matchMeta = {};
+  const scanLimit = PUBG_CONFIG.MAX_MATCH_SCAN_PER_PLAYER || 15;
+
   (json.data || []).forEach((item) => {
     const id = item.id;
     const name = item.attributes && item.attributes.name;
     if (id && name) {
-      map[name] = id;
-      map[name.toLowerCase()] = id;
+      accounts[name] = id;
+      accounts[name.toLowerCase()] = id;
+    }
+    const relMatches =
+      item && item.relationships && item.relationships.matches && Array.isArray(item.relationships.matches.data)
+        ? item.relationships.matches.data
+        : [];
+    const ids = relMatches
+      .slice(0, scanLimit)
+      .map((m) => String((m && m.id) || '').trim())
+      .filter(Boolean);
+    if (name) {
+      recentMatchesByPlayer[name.toLowerCase()] = ids;
+    }
+    ids.forEach((matchId, idx) => {
+      if (!matchMeta[matchId]) {
+        matchMeta[matchId] = { matchId, count: 0, bestIndex: idx };
+      }
+      matchMeta[matchId].count += 1;
+      if (idx < matchMeta[matchId].bestIndex) {
+        matchMeta[matchId].bestIndex = idx;
+      }
+    });
+  });
+
+  // Priorizar partidas donde aparecieron >= 2 integrantes y luego las más recientes
+  const candidateMatchIds = Object.keys(matchMeta)
+    .map((id) => matchMeta[id])
+    .sort((a, b) => {
+      const aShared = a.count >= 2 ? 1 : 0;
+      const bShared = b.count >= 2 ? 1 : 0;
+      if (bShared !== aShared) return bShared - aShared;
+      if (b.count !== a.count) return b.count - a.count;
+      return a.bestIndex - b.bestIndex;
+    })
+    .map((x) => x.matchId);
+
+  return {
+    accounts,
+    recentMatchesByPlayer,
+    candidateMatchIds,
+  };
+}
+
+function fetchPlayersBatch_(apiKey, playerNames) {
+  return fetchPlayersBatchWithMatches_(apiKey, playerNames).accounts;
+}
+
+const MAP_CODE_TO_NAME_ = {
+  Baltic_Main: 'Erangel',
+  Erangel_Main: 'Erangel',
+  Desert_Main: 'Miramar',
+  Tiger_Main: 'Taego',
+  Kiki_Main: 'Deston',
+  DihorOtok_Main: 'Vikendi',
+  Neon_Main: 'Rondo',
+  Savage_Main: 'Sanhok',
+  Summerland_Main: 'Karakin',
+  Chimera_Main: 'Paramo',
+  Heaven_Main: 'Haven',
+};
+
+function mapCodeToName_(code) {
+  const raw = String(code || '').trim();
+  if (!raw) return 'Desconocido';
+  return MAP_CODE_TO_NAME_[raw] || raw.replace(/_Main$/i, '').replace(/_/g, ' ');
+}
+
+function fetchMatchDetail_(apiKey, matchId) {
+  const url = `https://api.pubg.com/shards/${PUBG_CONFIG.SHARD}/matches/${encodeURIComponent(matchId)}`;
+  return pubgGet_(apiKey, url);
+}
+
+function parseMatchForClan_(matchPayload, clanPlayers, accountMap) {
+  const data = matchPayload && matchPayload.data;
+  const attrs = (data && data.attributes) || {};
+  const matchId = String((data && data.id) || '').trim();
+  if (!matchId) return [];
+
+  const matchType = String(attrs.matchType || 'official').trim().toLowerCase();
+  const gameMode = String(attrs.gameMode || '').trim().toLowerCase();
+  const rejectedTypes = ['arcade', 'training', 'custom', 'event', 'airoyale', 'tdm'];
+  if (rejectedTypes.indexOf(matchType) !== -1) return [];
+  if (matchType !== 'competitive' && gameMode.indexOf('squad') !== 0) return [];
+
+  const createdAt = String(attrs.createdAt || '').trim();
+  const mapName = mapCodeToName_(attrs.mapName);
+  const included = Array.isArray(matchPayload.included) ? matchPayload.included : [];
+
+  const rosterByParticipantId = {};
+  included.forEach((obj) => {
+    if (!obj || obj.type !== 'roster') return;
+    const rosterId = String(obj.id || '').trim();
+    const rStats = (obj.attributes && obj.attributes.stats) || {};
+    const rank = Math.round(Number(rStats.rank || 0));
+    const parts =
+      obj.relationships && obj.relationships.participants && Array.isArray(obj.relationships.participants.data)
+        ? obj.relationships.participants.data
+        : [];
+    parts.forEach((p) => {
+      if (p && p.id) {
+        rosterByParticipantId[p.id] = { rosterId, rank };
+      }
+    });
+  });
+
+  const canonicalByTag = {};
+  const canonicalByAccount = {};
+  (clanPlayers || []).forEach((tag) => {
+    const clean = String(tag || '').trim();
+    if (!clean) return;
+    const lower = clean.toLowerCase();
+    canonicalByTag[lower] = clean;
+    const accId = accountMap && (accountMap[clean] || accountMap[lower]);
+    if (accId) {
+      canonicalByAccount[accId] = clean;
     }
   });
-  return map;
+
+  const rows = [];
+  included.forEach((obj) => {
+    if (!obj || obj.type !== 'participant') return;
+    const stats = (obj.attributes && obj.attributes.stats) || {};
+    const pName = String(stats.name || '').trim();
+    const pAccount = String(stats.playerId || '').trim();
+    const canonical =
+      (pAccount && canonicalByAccount[pAccount]) || (pName && canonicalByTag[pName.toLowerCase()]) || '';
+    if (!canonical) return;
+
+    const rInfo = rosterByParticipantId[obj.id] || { rosterId: '', rank: 0 };
+    const winPlace = Math.round(Number(stats.winPlace || rInfo.rank || 0));
+    const deathType = String(stats.deathType || '').trim().toLowerCase();
+    const deaths = deathType === 'alive' || winPlace === 1 ? 0 : 1;
+
+    rows.push({
+      matchId,
+      createdAt,
+      mapName,
+      gameMode: gameMode || 'squad',
+      matchType: matchType || 'official',
+      rosterId: rInfo.rosterId,
+      gamertag: canonical,
+      winPlace,
+      kills: Math.round(Number(stats.kills || 0)),
+      assists: Math.round(Number(stats.assists || 0)),
+      deaths,
+      damageDealt: Number(Number(stats.damageDealt || 0).toFixed(1)),
+      headshotKills: Math.round(Number(stats.headshotKills || 0)),
+      dbnos: Math.round(Number(stats.DBNOs || 0)),
+      longestKill: Number(Number(stats.longestKill || 0).toFixed(1)),
+      timeSurvived: Math.round(Number(stats.timeSurvived || 0)),
+    });
+  });
+
+  return rows;
+}
+
+function syncMatchesSheet_(ss, apiKey, playerBatch, maxNew) {
+  const sheetName = PUBG_CONFIG.MATCHES_SHEET || 'Partidas';
+  const headers = [
+    'Match ID',
+    'Fecha UTC',
+    'Mapa',
+    'Modo',
+    'Tipo',
+    'Roster ID',
+    'Gamertag',
+    'Posición',
+    'Kills',
+    'Assists',
+    'Deaths',
+    'Daño',
+    'Headshots',
+    'DBNOs',
+    'Tiro más largo (m)',
+    'Tiempo vivo (s)',
+  ];
+
+  let sheet = ss.getSheetByName(sheetName);
+  if (!sheet) {
+    sheet = ss.insertSheet(sheetName);
+  }
+  if (sheet.getLastRow() === 0) {
+    const headerRange = sheet.getRange(1, 1, 1, headers.length);
+    headerRange.setValues([headers]);
+    headerRange.setFontWeight('bold').setBackground('#1F2937').setFontColor('#FFFFFF').setHorizontalAlignment('center');
+    sheet.setFrozenRows(1);
+  }
+
+  const existingIds = {};
+  const lastRow = sheet.getLastRow();
+  if (lastRow > 1) {
+    const idValues = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+    idValues.forEach((r) => {
+      const id = String((r && r[0]) || '').trim();
+      if (id) existingIds[id] = true;
+    });
+  }
+
+  const candidates = (playerBatch && Array.isArray(playerBatch.candidateMatchIds))
+    ? playerBatch.candidateMatchIds
+    : [];
+  let skippedExisting = 0;
+  const toFetch = [];
+  for (let i = 0; i < candidates.length; i++) {
+    const id = candidates[i];
+    if (existingIds[id]) {
+      skippedExisting++;
+      continue;
+    }
+    toFetch.push(id);
+    if (toFetch.length >= (maxNew || PUBG_CONFIG.MAX_NEW_MATCHES_PER_RUN || 12)) {
+      break;
+    }
+  }
+
+  const newRows = [];
+  let fetched = 0;
+  let savedMatches = 0;
+  for (let j = 0; j < toFetch.length; j++) {
+    const matchId = toFetch[j];
+    try {
+      const detail = fetchMatchDetail_(apiKey, matchId);
+      fetched++;
+      const parsed = parseMatchForClan_(detail, PUBG_CONFIG.PLAYERS, playerBatch.accounts);
+      if (parsed.length > 0) {
+        savedMatches++;
+        parsed.forEach((r) => {
+          newRows.push([
+            r.matchId,
+            r.createdAt,
+            r.mapName,
+            r.gameMode,
+            r.matchType,
+            r.rosterId,
+            r.gamertag,
+            r.winPlace,
+            r.kills,
+            r.assists,
+            r.deaths,
+            r.damageDealt,
+            r.headshotKills,
+            r.dbnos,
+            r.longestKill,
+            r.timeSurvived,
+          ]);
+        });
+      }
+    } catch (err) {
+      Logger.log(`Error al consultar partida ${matchId}: ${err && err.message ? err.message : err}`);
+    }
+  }
+
+  if (newRows.length > 0) {
+    const startRow = sheet.getLastRow() + 1;
+    sheet.getRange(startRow, 1, newRows.length, headers.length).setValues(newRows);
+    sheet.getRange(startRow, 8, newRows.length, 4).setNumberFormat('#,##0');
+    sheet.getRange(startRow, 12, newRows.length, 1).setNumberFormat('#,##0.0');
+    sheet.getRange(startRow, 13, newRows.length, 2).setNumberFormat('#,##0');
+    sheet.getRange(startRow, 15, newRows.length, 1).setNumberFormat('#,##0.0');
+    sheet.getRange(startRow, 16, newRows.length, 1).setNumberFormat('#,##0');
+    sheet.autoResizeColumns(1, headers.length);
+  }
+
+  return {
+    fetched,
+    savedMatches,
+    addedRows: newRows.length,
+    skippedExisting,
+  };
+}
+
+function readMatchesSheet_(ss, tz) {
+  const sheet = ss.getSheetByName(PUBG_CONFIG.MATCHES_SHEET || 'Partidas');
+  if (!sheet) return [];
+  const values = sheet.getDataRange().getValues();
+  if (!values || values.length <= 1) return [];
+
+  const rows = [];
+  for (let r = 1; r < values.length; r++) {
+    const row = values[r];
+    const matchId = String((row && row[0]) || '').trim();
+    const gamertag = String((row && row[6]) || '').trim();
+    if (!matchId || !gamertag) continue;
+
+    const rawDate = row[1];
+    const createdAt =
+      rawDate instanceof Date && !isNaN(rawDate.getTime())
+        ? rawDate.toISOString()
+        : String(rawDate || '').trim();
+
+    rows.push({
+      matchId,
+      createdAt,
+      mapName: String(row[2] || 'Desconocido').trim() || 'Desconocido',
+      gameMode: String(row[3] || 'squad').trim() || 'squad',
+      matchType: String(row[4] || 'official').trim() || 'official',
+      rosterId: String(row[5] || '').trim(),
+      gamertag,
+      winPlace: Math.round(parseSheetNumber_(row[7])),
+      kills: Math.round(parseSheetNumber_(row[8])),
+      assists: Math.round(parseSheetNumber_(row[9])),
+      deaths: Math.round(parseSheetNumber_(row[10])),
+      damageDealt: Number(parseSheetNumber_(row[11]).toFixed(1)),
+      headshotKills: Math.round(parseSheetNumber_(row[12])),
+      dbnos: Math.round(parseSheetNumber_(row[13])),
+      longestKill: Number(parseSheetNumber_(row[14]).toFixed(1)),
+      timeSurvived: Math.round(parseSheetNumber_(row[15])),
+    });
+  }
+
+  rows.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  const limit = PUBG_CONFIG.MAX_MATCH_ROWS_IN_API || 400;
+  return rows.slice(0, limit);
 }
 
 function fetchCurrentSeason_(apiKey) {
@@ -639,6 +997,7 @@ function doGet(e) {
 
     const summary = readSummarySheet_(ss, tz);
     const history = readHistorySheet_(ss, tz);
+    const matches = readMatchesSheet_(ss, tz);
 
     const snapshotSet = {};
     history.forEach((row) => {
@@ -664,6 +1023,7 @@ function doGet(e) {
       snapshots,
       resumenActual: summary.rows,
       historialSemanal: history,
+      partidas: matches,
     };
 
     return buildJsonOutput_(payload, callbackParam);

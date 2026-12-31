@@ -218,6 +218,9 @@ export function initSocial(refreshStats) {
     if (user && (!data || Date.now()-last > 30000)) request('sync');
   }
   open.onclick = () => show();
+  document.addEventListener('ms:react', (e) => {
+    if (e.detail) show(String(e.detail));
+  });
   body.onsubmit = e => {
     e.preventDefault();
     const fields = Object.fromEntries(new FormData(e.target));

@@ -1,3 +1,9 @@
+import {
+  getLatestSessionCopyText,
+  renderDossierMatchIntel,
+  renderMatchesSubPanel,
+  renderRecentActivityCard,
+} from './matches-ui.js';
 import { initCarrilla } from './carrilla.js?v=371';
 import {initLeague,renderLeague} from './liga.js';
 import {buildLedger} from './ledger.js';
@@ -285,6 +291,7 @@ function renderDossierIfActive() {
     isMvp,
   });
   renderCareer(state.book, profile.player.gamertag, state.lastEvolution.find(e=>e.gamertag.toLowerCase()===profile.player.gamertag.toLowerCase()));
+  renderDossierMatchIntel(state.data, profile.player.gamertag);
 }
 
 function renderZoomChartIfOpen() {
@@ -404,6 +411,8 @@ function renderAll({ animateInicio = false } = {}) {
   });
 
   renderClanNews(state.lastNews);
+  renderRecentActivityCard(data, state.lastEvolution, { isAdmin: state.isAdmin });
+  renderMatchesSubPanel(data, { isAdmin: state.isAdmin });
   renderRankings(data.resumenActual, state.podiumMetric);
   renderEditionCards(data.resumenActual, state.lastEvolution, {
     sortKey: state.cardSort,
@@ -845,20 +854,21 @@ function setupEvents() {
     }
   });
 
-  document.getElementById('copy-duel').onclick=async()=>{
-    if(!state.data)return showToast('Espera el corte del clan.');
-    const url=new URL(duelHash(),location.href).href;
-    try{await navigator.clipboard.writeText(url);showToast('Enlace del duelo copiado.','success');}
-    catch{window.prompt('Copia este enlace del duelo',url);}
-  };
+  document.getElementById('copy-duel')?.addEventListener('click', async () => {
+    if (!state.data) return showToast('Espera el corte del clan.');
+    const url = new URL(duelHash(), location.href).href;
+    try { await navigator.clipboard.writeText(url); showToast('Enlace del duelo copiado.', 'success'); }
+    catch { window.prompt('Copia este enlace del duelo', url); }
+  });
   // Duelo 1v1
   document.getElementById('duel-player-a')?.addEventListener('change', (e) => {
+    if (e.target.value.toLowerCase() === String(state.duelB).toLowerCase()) state.duelB = state.duelA;
     state.duelA = e.target.value;
     playTap();
     renderDuelPart({ recordHistory: true, celebrate: true });
   });
   document.getElementById('duel-player-b')?.addEventListener('change', (e) => {
-    if(e.target.value===state.duelA)state.duelA=state.duelB;
+    if (e.target.value.toLowerCase() === String(state.duelA).toLowerCase()) state.duelA = state.duelB;
     state.duelB = e.target.value;
     playTap();
     renderDuelPart({ recordHistory: true, celebrate: true });
@@ -1084,6 +1094,30 @@ function setupEvents() {
       return;
     }
 
+    const reactBtn = event.target.closest('[data-react-player]');
+    if (reactBtn) {
+      const tag = reactBtn.dataset.reactPlayer;
+      if (tag) {
+        playTap();
+        document.dispatchEvent(new CustomEvent('ms:react', { detail: tag }));
+      }
+      return;
+    }
+
+    if (event.target.closest('[data-copy-session]')) {
+      playTap();
+      const text = getLatestSessionCopyText();
+      if (text) {
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast('Carrilla de la sesión copiada para WhatsApp.', 'success');
+        } catch {
+          window.prompt('Copia la carrilla de la sesión', text);
+        }
+      }
+      return;
+    }
+
     if (event.target.closest('[data-zoom-chart]')) {
       const dialog = document.getElementById('chart-zoom-dialog');
       if (dialog) {
@@ -1127,7 +1161,7 @@ async function init() {
   setupEvents();
   initLeague(state,showToast);
   initCarrilla(state, showToast);
-  import('./social.js?v=pubg1').then(m => m.initSocial(fetchAndApplyLive));
+  import('./social.js?v=fase2').then(m => m.initSocial(fetchAndApplyLive));
   setupHolographicTilt();
   await initGroupPhoto();
 

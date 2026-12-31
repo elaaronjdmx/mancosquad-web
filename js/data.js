@@ -3,6 +3,7 @@
  */
 
 import { CLAN_CONFIG, getMemberByGamertag } from './config.js';
+import { normalizeMatchRows } from './matches.js';
 
 export const TIER_ORDER = ['Master', 'Diamond', 'Platinum', 'Gold', 'Silver', 'Bronze', 'Unranked'];
 export const CORE_TIERS = ['Platinum', 'Gold', 'Silver', 'Bronze'];
@@ -268,6 +269,7 @@ export function normalizePayload(rawPayload, { isDemoFallback = false } = {}) {
     snapshots,
     resumenActual,
     historialSemanal,
+    partidas: normalizeMatchRows(rawPayload?.partidas || rawPayload?.matches || []),
   };
 }
 

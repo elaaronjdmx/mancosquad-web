@@ -4,7 +4,7 @@
  */
 
 export const VIEWS = ['inicio', 'cartas', 'duelo', 'stats', 'premios', 'fama', 'liga', 'jugador'];
-export const STATS_SUBTABS = ['tabla', 'carga', 'evolucion'];
+export const STATS_SUBTABS = ['tabla', 'carga', 'evolucion', 'partidas'];
 
 const V1_REDIRECTS = {
   top: { view: 'inicio' },

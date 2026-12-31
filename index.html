@@ -6,9 +6,9 @@
     <meta name="color-scheme" content="dark" />
     <meta
       name="description"
-      content="MANCOSQUAD 3.7 — Estadísticas Ranked Squad TPP de PUBG: BATTLEGROUNDS en Xbox. Hasta el último círculo."
+      content="MANCOSQUAD 3.8 — Estadísticas Ranked Squad TPP de PUBG: BATTLEGROUNDS en Xbox. Hasta el último círculo."
     />
-    <title>MANCOSQUAD 3.7 · PUBG Xbox Ranked Stats</title>
+    <title>MANCOSQUAD 3.8 · PUBG Xbox Ranked Stats</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -23,6 +23,7 @@
     <link rel="stylesheet" href="css/carrilla.css" />
     <link rel="stylesheet" href="css/social.css?v=37" />
     <link rel="stylesheet" href="css/player.css?v=4" />
+    <link rel="stylesheet" href="css/matches.css?v=38" />
     <link rel="icon" type="image/png" href="assets/mancosquad-logo.png" />
   </head>
   <body>
@@ -277,6 +278,9 @@
         </div>
 
         <div class="container view-section-stack">
+          <!-- Fase 2: ¿Quién jugó recientemente y juntos? -->
+          <section class="tac-panel recent-squad-card" id="recent-squad-panel" aria-labelledby="recent-squad-heading"></section>
+
           <!-- MANCOSQUAD NEWS -->
           <section class="tac-panel news-card" aria-labelledby="news-heading">
             <header class="news-header">
@@ -368,10 +372,12 @@
               <h1 class="view-title" data-view-heading tabindex="-1">Duelo 1 vs 1</h1>
               <p class="section-desc">Compara radar de atributos, superioridad ponderada y veredicto automático con carrilla.</p>
             </div>
-            <button type="button" class="btn btn--secondary btn--sm" id="copy-duel">Copiar enlace</button>
-            <button type="button" class="btn btn--secondary btn--sm" id="duel-share-btn">
-              📲 Compartir resultado (PNG)
-            </button>
+            <div class="news-actions">
+              <button type="button" class="btn btn--secondary btn--sm" id="copy-duel">Copiar enlace</button>
+              <button type="button" class="btn btn--secondary btn--sm" id="duel-share-btn">
+                📲 Compartir resultado (PNG)
+              </button>
+            </div>
           </div>
 
           <div class="tac-panel duel-panel duel-panel--v2">
@@ -405,7 +411,7 @@
       </section>
 
       <!-- ================================================================
-           VISTA 4: ESTADÍSTICAS (3 sub-pestañas: Tabla y Rangos / ¿Quién carga? / Evolución)
+           VISTA 4: ESTADÍSTICAS (4 sub-pestañas: Tabla y Rangos / ¿Quién carga? / Evolución / Partidas)
            ================================================================ -->
       <section class="app-view" id="view-stats" data-view="stats" hidden>
         <div class="container view-container">
@@ -418,6 +424,7 @@
               <button type="button" role="tab" class="metric-tab is-active" data-stats-subtab="tabla" aria-selected="true">Tabla y Rangos</button>
               <button type="button" role="tab" class="metric-tab" data-stats-subtab="carga" aria-selected="false">¿Quién carga?</button>
               <button type="button" role="tab" class="metric-tab" data-stats-subtab="evolucion" aria-selected="false">Evolución</button>
+              <button type="button" role="tab" class="metric-tab" data-stats-subtab="partidas" aria-selected="false">Partidas y Mapas</button>
             </div>
           </div>
 
@@ -589,6 +596,9 @@
               </div>
             </details>
           </div>
+
+          <!-- Sub-pestaña 4: Partidas y Mapas (Fase 2) -->
+          <div class="stats-subpanel" id="stats-panel-partidas" data-stats-panel="partidas" hidden></div>
         </div>
       </section>
 
@@ -702,7 +712,7 @@
     <footer class="footer footer--v2">
       <div class="container footer-inner">
         <div>
-          <strong>MANCOSQUAD 3.7</strong> · PUBG: BATTLEGROUNDS (Xbox · Ranked Squad TPP)
+          <strong>MANCOSQUAD 3.8</strong> · PUBG: BATTLEGROUNDS (Xbox · Ranked Squad TPP)
           <span class="footer-sep" aria-hidden="true">|</span>
           <span>Hasta el último círculo</span>
         </div>
