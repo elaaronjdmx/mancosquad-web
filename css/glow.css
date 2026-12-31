@@ -1,0 +1,186 @@
+/* ============================================================
+   MANCOSQUAD — MEJORAS ESTÉTICAS + GLOW (v1.0)
+   Cargado al final de index.html para ganar cascada sobre v2/battle.css
+   ============================================================ */
+
+/* ------------------------------------------------------------
+   1. HERO TITLE — glow dorado + halo azul (solo H1)
+   ------------------------------------------------------------ */
+#hero-title {
+  text-shadow:
+    0 2px 9px rgba(0, 0, 0, 0.85),
+    0 0 6px rgba(212, 175, 55, 0.55),
+    0 0 18px rgba(212, 175, 55, 0.35),
+    0 0 40px rgba(56, 189, 248, 0.18);
+}
+
+/* ------------------------------------------------------------
+   2. CREST / LOGO DEL HERO — drop-shadow con hover
+   ------------------------------------------------------------ */
+.hero-crest img,
+.hero-crest--v2 img {
+  filter:
+    drop-shadow(0 0 14px rgba(212, 175, 55, 0.35))
+    drop-shadow(0 0 32px rgba(56, 189, 248, 0.18));
+  transition: filter 0.35s ease;
+}
+.hero-crest:hover img,
+.hero-crest--v2:hover img {
+  filter:
+    drop-shadow(0 0 20px rgba(242, 207, 102, 0.55))
+    drop-shadow(0 0 48px rgba(56, 189, 248, 0.28));
+}
+
+/* ------------------------------------------------------------
+   3. BOTÓN PRIMARIO — glow permanente sutil + hover brillante
+   ------------------------------------------------------------ */
+.btn--primary {
+  box-shadow:
+    0 0 16px rgba(212, 175, 55, 0.28),
+    0 0 36px rgba(212, 175, 55, 0.14);
+  transition: box-shadow 0.3s ease, transform 0.2s ease;
+}
+.btn--primary:hover:not(:disabled) {
+  box-shadow:
+    0 0 24px rgba(242, 207, 102, 0.45),
+    0 0 52px rgba(212, 175, 55, 0.22);
+  transform: translateY(-1px);
+}
+
+/* ------------------------------------------------------------
+   4. KPI TILES — glow dorado + borde luminoso al hover
+   ------------------------------------------------------------ */
+.kpi-tile {
+  transition: box-shadow 0.3s ease, border-color 0.3s ease, transform 0.2s ease;
+}
+.kpi-tile:hover {
+  border-color: color-mix(in oklab, var(--gold) 55%, var(--border-subtle));
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--gold) 22%, transparent),
+    0 0 26px -8px rgba(212, 175, 55, 0.35),
+    inset 0 0 18px rgba(212, 175, 55, 0.06);
+  transform: translateY(-2px);
+}
+
+/* ------------------------------------------------------------
+   5. TOPBAR — glow suave en logo y nombre de marca
+   ------------------------------------------------------------ */
+.brand-logo-img {
+  filter: drop-shadow(0 0 8px rgba(212, 175, 55, 0.25));
+}
+.brand-mini-name {
+  text-shadow: 0 0 12px rgba(212, 175, 55, 0.25);
+}
+
+/* ------------------------------------------------------------
+   6. TIER / PROJECTION CARDS — glow del color de cada tier al hover
+   ------------------------------------------------------------ */
+.tier-card,
+.proj-card {
+  transition: box-shadow 0.35s ease, border-color 0.35s ease;
+}
+.tier-card:hover,
+.proj-card:hover {
+  border-color: color-mix(in oklab, var(--tier-color, var(--blue-zone)) 65%, var(--border-subtle));
+  box-shadow:
+    0 0 22px -6px color-mix(in oklab, var(--tier-color, var(--blue-zone)) 45%, transparent),
+    inset 0 0 16px color-mix(in oklab, var(--tier-color, var(--blue-zone)) 12%, transparent);
+}
+
+/* ------------------------------------------------------------
+   7. BADGES Y PILLS — brillo interior sutil
+   ------------------------------------------------------------ */
+.season-badge,
+.status-pill {
+  box-shadow: inset 0 0 12px rgba(56, 189, 248, 0.08);
+}
+.season-badge {
+  text-shadow: 0 0 10px rgba(56, 189, 248, 0.25);
+}
+
+/* ------------------------------------------------------------
+   8. FONDO AURORA — capa extra de luz detrás del hero
+   (z-index: 3 para quedar sobre hero-backdrop-img y debajo de hero-inner)
+   ------------------------------------------------------------ */
+.hero-scene::before {
+  content: "";
+  position: absolute;
+  inset: -20% -10%;
+  z-index: 3;
+  background:
+    radial-gradient(ellipse 40% 35% at 18% 28%, rgba(56, 189, 248, 0.14), transparent 70%),
+    radial-gradient(ellipse 38% 32% at 82% 18%, rgba(212, 175, 55, 0.10), transparent 72%),
+    radial-gradient(ellipse 50% 40% at 50% 80%, rgba(37, 99, 235, 0.10), transparent 75%);
+  filter: blur(8px);
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+/* ------------------------------------------------------------
+   9. TOPBAR GLASSMORPHISM — más "cristal", menos opaco
+   ------------------------------------------------------------ */
+.topbar {
+  background: color-mix(in oklab, var(--bg-void) 78%, transparent);
+  border-block-end-color: color-mix(in oklab, var(--blue-zone) 18%, transparent);
+  box-shadow: 0 8px 32px -12px rgba(0, 0, 0, 0.45);
+}
+
+/* ------------------------------------------------------------
+   10. SEPARADORES CON GRADIENTE — líneas que se desvanecen
+   ------------------------------------------------------------ */
+.section + .section {
+  border-block-start: 1px solid transparent;
+  border-image: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in oklab, var(--blue-zone) 30%, transparent),
+    transparent
+  ) 1;
+}
+
+/* ------------------------------------------------------------
+   11. NAV LINKS — subrayado con glow en hover (sin doble línea)
+   ------------------------------------------------------------ */
+.topbar-nav a {
+  position: relative;
+  transition: color 0.2s ease;
+}
+.topbar-nav a[aria-current="page"] {
+  border-block-end: 0;
+}
+.topbar-nav a::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 2px;
+  block-size: 2px;
+  background: var(--gold-bright);
+  box-shadow: 0 0 8px rgba(242, 207, 102, 0.6);
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 0.25s ease;
+}
+.topbar-nav a:hover::after,
+.topbar-nav a[aria-current="page"]::after {
+  transform: scaleX(1);
+}
+
+/* ------------------------------------------------------------
+   12. ACCESIBILIDAD — respeta reduced motion
+   ------------------------------------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+  .hero-crest img,
+  .hero-crest--v2 img,
+  .btn--primary,
+  .kpi-tile,
+  .tier-card,
+  .proj-card,
+  .topbar-nav a,
+  .topbar-nav a::after {
+    transition: none !important;
+  }
+  .kpi-tile:hover,
+  .btn--primary:hover:not(:disabled) {
+    transform: none !important;
+  }
+}
