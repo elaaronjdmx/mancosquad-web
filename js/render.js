@@ -751,7 +751,9 @@ export function renderStatsTableAndProjection(
               ${
                 proj.isMaster
                   ? `<span>👑 Master alcanzado</span><span>100%</span>`
-                  : `<span>→ ${escapeHtml(proj.nextSubTier)}: <strong>${proj.rpToNextSubTier} RP</strong></span><span>${escapeHtml(proj.nextMainTier)}: ${proj.rpToNextMainTier}</span>`
+                  : proj.nextSubTier === proj.nextMainTier
+                    ? `<span>→ Ascenso a ${escapeHtml(proj.nextMainTier)}: <strong>${proj.rpToNextSubTier} RP</strong></span><span>${proj.subTierProgressPct}%</span>`
+                    : `<span>→ ${escapeHtml(proj.nextSubTier)}: <strong>${proj.rpToNextSubTier} RP</strong></span><span>${escapeHtml(proj.nextMainTier)}: ${proj.rpToNextMainTier}</span>`
               }
             </div>
             ${

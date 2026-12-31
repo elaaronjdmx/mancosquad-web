@@ -28,9 +28,10 @@
 .hero-motto, #hero-title, .hero-eyebrow { text-shadow: 0 2px 9px #000; }
 .supply-drop {
   position: absolute;
-  z-index: 4;
+  z-index: 2;
+  pointer-events: none;
   width: clamp(42px, 4vw, 76px);
-  top: 13%;
+  top: 16%;
   left: 43%;
   opacity: .94;
   transform-origin: 50% 5%;
@@ -39,9 +40,9 @@
   filter: drop-shadow(0 3px 7px #20080899);
 }
 .supply-drop.distant {
-  left: 38%;
-  top: 4%;
-  width: 28px;
+  left: 44.5%;
+  top: 2%;
+  width: 26px;
   opacity: .72;
   transform: translateY(calc(var(--fall, 0) * 170px));
 }
@@ -56,7 +57,7 @@
     background: linear-gradient(0deg,#050c19 49%,transparent 77%),
       linear-gradient(105deg,#050c19dc,#070f224d 57%,#e333214f);
   }
-  .supply-drop { right: 1%; width: 31px; top: 6%; }
+  .supply-drop { right: 2.5%; width: 26px; top: 1.5%; }
   .supply-drop.distant { display: none; }
 }
 .pubg-backdrop::after {
@@ -160,6 +161,14 @@
 .ut-front .ut-attrs-grid { margin-top: .75rem; padding-top: 1rem; row-gap: .65rem; }
 .ut-front .ut-attr b { font-size: 1.25rem; }
 .ut-front:focus-visible .ut-avatar-wrap { outline: 3px solid white; outline-offset: 7px; border-radius: 50%; }
+.ut-mvp-ribbon {
+  inset-block-start: 10px;
+  z-index: 4;
+  line-height: 1.25;
+  padding: 0.16rem 0.7rem;
+}
+.ut-card.is-mvp .ut-top { margin-top: 26px; }
+.ut-card-inner { min-block-size: 505px; }
 @media (max-width: 420px) {
   .podium-tag { white-space: normal; min-height: 2.5em; font-size: clamp(.6rem, 2.8vw, .68rem); letter-spacing: -.025em; }
   .podium-card { grid-template-columns: minmax(0, 1fr); }

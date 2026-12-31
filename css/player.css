@@ -112,9 +112,12 @@
   .brand-mini-name { font-size: 1.12rem; }
   #music-panel { right: 16px; top: 100%; }
 }
+@media (max-width: 430px) {
+  .brand-mini-name { font-size: 1.02rem; }
+  .music-short { display: none; }
+  #music-details { min-width: 34px; padding: 0 8px 0 3px; }
+}
 @media (max-width: 365px) {
   .brand-mini-name { font-size: .98rem; }
   .brand-mini img { width: 28px; height: 28px; }
-  .music-short { display: none; }
-  #music-details { min-width: 34px; }
 }
